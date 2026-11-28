@@ -9,7 +9,16 @@ namespace OneGame.Audio;
 /// <param name="Loop">Whether it loops.</param>
 /// <param name="Music">True for a music track.</param>
 /// <param name="Started">False when the service dropped the request (command queue full).</param>
-public sealed record PlayedSound(long Sequence, long Frame, string Sound, int Bus, float Volume, bool Loop, bool Music, bool Started);
+public sealed record PlayedSound(long Sequence, long Frame, string Sound, int Bus, float Volume, bool Loop, bool Music, bool Started)
+{
+    /// <summary>The <see cref="PlayOptions.StartOffsetSeconds"/> the sound was played with, after negative and non-finite values became 0. Left out of the JSON when 0.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public double StartOffsetSeconds { get; init; }
+
+    /// <summary>The <see cref="PlayOptions.StartOffsetFraction"/> the sound was played with. Left out of the JSON when 0.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public double StartOffsetFraction { get; init; }
+}
 
 public sealed partial class AudioService
 {
@@ -42,7 +51,7 @@ public sealed partial class AudioService
         }
     }
 
-    private void RecordPlay(string sound, VoiceId voice, float volume, bool loop, int bus, bool music)
+    private void RecordPlay(string sound, VoiceId voice, float volume, bool loop, int bus, bool music, double offsetSeconds = 0, double offsetFraction = 0)
     {
         var frame = FrameClock?.Invoke() ?? -1;
         lock (_eventLock)
@@ -52,7 +61,7 @@ public sealed partial class AudioService
                 _events.Dequeue();
             }
 
-            _events.Enqueue(new PlayedSound(++_eventSequence, frame, sound, bus, volume, loop, music, voice.IsValid));
+            _events.Enqueue(new PlayedSound(++_eventSequence, frame, sound, bus, volume, loop, music, voice.IsValid) { StartOffsetSeconds = offsetSeconds, StartOffsetFraction = offsetFraction });
         }
     }
 }

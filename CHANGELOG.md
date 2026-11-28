@@ -4,6 +4,14 @@ All notable changes to onegame are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- `PlayOptions.StartOffsetSeconds` and `StartOffsetFraction` start a clip partway in (in the clip's own time, before pitch), so layered looping beds can start out of phase without copying the clip. A looping sound wraps an offset past its end into the loop; a one-shot clamps it to the end and plays nothing. `PlayedSound`, the `audio_events` op and a scenario result carry the offset, written only when non-zero, and the scenario `sound:` expectation takes optional `offset` and `offset-fraction` filters.
+
+### Changed
+
+- Audio moves to OneAudio 1.8.0. Sound files can now be AAC (`.m4a`, `.mp4`, `.3gp`, `.aac`) and AMR speech as well as WAV, Ogg Vorbis, Opus, FLAC and MP3, and HE-AAC decodes with its high band at the full output rate (twice the core rate). File type is now found by the signature at the start of the file before looser checks, so some 3GP and AMR files that were misread as MP3 now open. Existing WAV, Ogg, Opus, FLAC and MP3 playback is unchanged.
+
 ## [2.6.0] - 2026-11-28
 
 ### Added

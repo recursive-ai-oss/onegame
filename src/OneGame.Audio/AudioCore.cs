@@ -62,6 +62,15 @@ public readonly record struct VoiceRequest
     /// <summary>Frames over which the voice fades in from silence.</summary>
     public int FadeInFrames { get; init; }
 
+    /// <summary>
+    /// Where in a clip the first pass begins, in seconds of the clip's own time. Added to <see cref="StartOffsetFraction"/> of the clip's length.
+    /// Only clips take an offset; a core ignores it for streaming sources. Default 0.
+    /// </summary>
+    public double StartOffsetSeconds { get; init; }
+
+    /// <summary>Where in a clip the first pass begins, as a fraction of its length (0.5 is the middle). Added to <see cref="StartOffsetSeconds"/>. Default 0.</summary>
+    public double StartOffsetFraction { get; init; }
+
     /// <summary>Playback speed and pitch multiplier; 1 is the source's own.</summary>
     public float Pitch { get; init; } = 1f;
 

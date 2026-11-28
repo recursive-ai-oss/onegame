@@ -432,6 +432,20 @@ public sealed class OneAudioCore : IAudioCore
 
     private static FilterType ToFilter(AudioFilterKind kind) => kind == AudioFilterKind.HighPass ? FilterType.HighPass : FilterType.LowPass;
 
+    // The offset is in the clip's own frames, before any rate conversion, so seconds use the clip's rate. Streams take no offset (the mixer refuses one).
+    private static long OffsetFrames(in VoiceRequest r)
+    {
+        if (r.Source is not AudioClip clip)
+        {
+            return 0;
+        }
+
+        var seconds = double.IsFinite(r.StartOffsetSeconds) && r.StartOffsetSeconds > 0 ? r.StartOffsetSeconds : 0;
+        var fraction = double.IsFinite(r.StartOffsetFraction) && r.StartOffsetFraction > 0 ? r.StartOffsetFraction : 0;
+        var frames = Math.Round((seconds * clip.Format.SampleRate) + (fraction * clip.Frames));
+        return frames >= long.MaxValue ? long.MaxValue : (long)frames;
+    }
+
     private static PlayParams ToParams(in VoiceRequest r) => new((AudioSource)r.Source!)
     {
         Gain = r.Gain,
@@ -440,6 +454,7 @@ public sealed class OneAudioCore : IAudioCore
         Bus = r.Bus,
         Priority = r.Priority,
         StartAtFrame = r.StartAtFrame,
+        StartOffsetFrame = OffsetFrames(r),
         FadeInFrames = r.FadeInFrames,
         Pitch = r.Pitch,
         VariablePitch = r.VariablePitch,

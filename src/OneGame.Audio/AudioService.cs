@@ -62,6 +62,19 @@ public readonly record struct PlayOptions
     public double FadeInSeconds { get; init; }
 
     /// <summary>
+    /// Starts the clip this many seconds in, measured in the clip's own time (before <see cref="Pitch"/>), so layered looping beds can start out of phase.
+    /// Adds to <see cref="StartOffsetFraction"/>. A looping sound wraps an offset past its end into the loop; a one-shot clamps it to the end, so it plays nothing and ends at once.
+    /// Negative, NaN and infinite values count as 0. A fade-in starts at the offset. Default 0 (the start).
+    /// </summary>
+    public double StartOffsetSeconds { get; init; }
+
+    /// <summary>
+    /// Starts the clip this fraction of its length in (0.25 is a quarter of the way). Adds to <see cref="StartOffsetSeconds"/>; the same wrap and clamp rules apply.
+    /// Negative and NaN count as 0. Default 0.
+    /// </summary>
+    public double StartOffsetFraction { get; init; }
+
+    /// <summary>
     /// Speed and pitch multiplier, 0.0625 to 16. Default 1. The mixer converts a clip's rate to its own, and that conversion runs between a quarter and 16 times:
     /// the fastest a clip can play is <c>4 x mixerRate / clipRate</c> (about 4.35 for a 44.1 kHz clip in a 48 kHz mixer).
     /// A value outside what the clip allows, zero, or a negative one plays at the nearest allowed speed, and NaN plays at 1; it never throws.
@@ -484,8 +497,14 @@ public sealed partial class AudioService : IDisposable
             options = new PlayOptions();
         }
 
-        var played = Core.Play(Request(sound.Native, options.Volume, options.Pan, options.Loop, options.Bus.Index, options.Priority, options.FadeInSeconds, options.StartAtFrame, options.Pitch, options.VariablePitch));
-        RecordPlay(sound.Name, played, options.Volume, options.Loop, options.Bus.Index, false);
+        var offsetSeconds = CleanOffset(options.StartOffsetSeconds);
+        var offsetFraction = CleanOffset(options.StartOffsetFraction);
+        var played = Core.Play(Request(sound.Native, options.Volume, options.Pan, options.Loop, options.Bus.Index, options.Priority, options.FadeInSeconds, options.StartAtFrame, options.Pitch, options.VariablePitch) with
+        {
+            StartOffsetSeconds = offsetSeconds,
+            StartOffsetFraction = offsetFraction,
+        });
+        RecordPlay(sound.Name, played, options.Volume, options.Loop, options.Bus.Index, false, offsetSeconds, offsetFraction);
         return played;
     }
 
@@ -975,6 +994,8 @@ public sealed partial class AudioService : IDisposable
         Pitch = pitch,
         VariablePitch = variablePitch,
     };
+
+    private static double CleanOffset(double v) => double.IsFinite(v) && v > 0 ? v : 0;
 
     private int Frames(double seconds) => (int)Math.Clamp(Math.Round(seconds * Format.SampleRate), 0, int.MaxValue / 2);
 

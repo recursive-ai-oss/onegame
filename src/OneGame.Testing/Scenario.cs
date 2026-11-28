@@ -373,6 +373,12 @@ public sealed record ScenarioExpectation(ExpectKind Kind, int Line)
     /// <summary>The sound's name (sound): the name the clip was loaded under, with or without its file extension.</summary>
     public string? SoundName { get; init; }
 
+    /// <summary>Only count sounds played with exactly this <c>StartOffsetSeconds</c> (sound); null counts any.</summary>
+    public double? SoundOffsetSeconds { get; init; }
+
+    /// <summary>Only count sounds played with exactly this <c>StartOffsetFraction</c> (sound); null counts any.</summary>
+    public double? SoundOffsetFraction { get; init; }
+
     /// <summary>The event type's name (event).</summary>
     public string? EventName { get; init; }
 
@@ -1102,7 +1108,7 @@ public static class ScenarioParser
                         Entity = pk.TryGetValue("entity", out var pe) ? Text(pe, "entity") : throw Error(v, "pick needs the entity expected there, or none"),
                     };
                 case "sound":
-                    var sd = Map(v, ["name", "count", "min", "max", "frames"], "sound");
+                    var sd = Map(v, ["name", "count", "min", "max", "frames", "offset", "offset-fraction"], "sound");
                     var noBound = !sd.ContainsKey("count") && !sd.ContainsKey("min") && !sd.ContainsKey("max");
                     return new ScenarioExpectation(ExpectKind.Sound, line)
                     {
@@ -1111,6 +1117,8 @@ public static class ScenarioParser
                         Min = sd.TryGetValue("min", out var sdmin) ? Number(sdmin, "min") : (noBound ? 1 : null),
                         Max = sd.TryGetValue("max", out var sdmax) ? Number(sdmax, "max") : null,
                         SoundFrames = sd.TryGetValue("frames", out var sdf) ? Whole(sdf, "frames") : 0,
+                        SoundOffsetSeconds = sd.TryGetValue("offset", out var sdo) ? Number(sdo, "offset") : null,
+                        SoundOffsetFraction = sd.TryGetValue("offset-fraction", out var sdof) ? Number(sdof, "offset-fraction") : null,
                     };
                 case "haptic":
                     // haptic: {kind: tick, count: 1, frames: 5}
