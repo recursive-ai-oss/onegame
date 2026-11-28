@@ -14,6 +14,10 @@ All notable changes to onegame are listed here. The format follows [Keep a Chang
 
 - Audio moves to OneAudio 1.8.0. Sound files can now be AAC (`.m4a`, `.mp4`, `.3gp`, `.aac`) and AMR speech as well as WAV, Ogg Vorbis, Opus, FLAC and MP3, and HE-AAC decodes with its high band at the full output rate (twice the core rate). File type is now found by the signature at the start of the file before looser checks, so some 3GP and AMR files that were misread as MP3 now open. Existing WAV, Ogg, Opus, FLAC and MP3 playback is unchanged.
 
+### Fixed
+
+- Documentation: `Renderer3D.BeginCreateBillboardTexture` premultiplies inline in the browser (WebAssembly has no pool threads to hand the work to), not on pool threads as the 2.6.0 notes said; elsewhere it uses pool threads. The UI guide now says which state selectors restyle subtrees, and the particles guide points large billboard images at `BeginCreateBillboardTexture`.
+
 ## [2.6.0] - 2026-11-28
 
 ### Added

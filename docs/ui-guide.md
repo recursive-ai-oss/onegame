@@ -257,7 +257,7 @@ Selectors: a type (the element's kind, `Button`), `#id`, `.class`, `*`, and the 
 and pseudo-classes, then types); ties go to the later rule, and later sheets win over earlier ones. **Inline style** (`Style(...)`, `.Width(...)`)
 beats every sheet rule.
 
-Selectors with combinators make state changes restyle subtrees, so prefer single classes on hot paths such as rows.
+When hover, press or focus changes, an element restyles its whole subtree only if a `:hover`, `:active` or `:focus` rule names it on the ancestor side of a combinator (`.card:hover .title`); the rest of the changed chain restyles by itself. Class changes on an element still restyle its subtree whenever the sheets have combinators, so prefer single classes on hot paths such as rows.
 
 ### Properties
 
@@ -856,7 +856,7 @@ the right tool for boxes and display-list goldens.
 - **Do not write game state in a binding** and do not call `ui.Focus` inside one (use `RequestFocus`). Bindings read.
 - **Do not allocate per frame** in bindings (section 4). A capturing lambda inside a hot method is an allocation even on the path that returns early.
 - **Percent lengths** are of the containing box; `Length.Ui` follows the UI scale and `Length.Px` does not. Mixing them is how a layout breaks at 4K.
-- **Selectors with combinators** restyle subtrees when state changes: fine for screens, avoid on thousands of rows.
+- **State selectors with combinators** (`.row:hover .cell`) restyle the subtree of each element they name on the ancestor side when its hover, press or focus changes: fine for screens, avoid on thousands of rows.
 - **A hidden element is gone:** `IsVisible = false` removes it from layout, input and focus; `Visibility(Hidden)` keeps its space.
 
 ## Reference

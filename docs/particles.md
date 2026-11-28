@@ -156,7 +156,7 @@ public partial class Campfire : Entity, IView3D
 Everything above sits on public low-level pieces you can use directly.
 
 - **2D:** `ParticleEmitter.Sample(i)` gives each live particle (position, size, rotation, colour, frame, texture rectangle). Draw them yourself as `Sprite`s. Additive drawing is a built-in material: set `Sprite.Material = renderer.AdditiveMaterial`.
-- **3D:** a `BillboardBatch3D` is a list of `Billboard3D` quads (position, size, rotation, linear colour, texture rectangle, additive or not). Add it to `Scene3D.Billboards` and refill it each frame. `renderer.CreateBillboardTexture` uploads an image for it; `renderer.SoftSpot` is the default.
+- **3D:** a `BillboardBatch3D` is a list of `Billboard3D` quads (position, size, rotation, linear colour, texture rectangle, additive or not). Add it to `Scene3D.Billboards` and refill it each frame. `renderer.CreateBillboardTexture` uploads an image for it; for a large image (a sky sprite of several megapixels) use `renderer.BeginCreateBillboardTexture`, which prepares the pixels off the calling thread (inline in the browser) and uploads in `Complete()` once `IsReady`, and keep the source bytes unchanged until then. `renderer.SoftSpot` is the default.
 
 ```csharp
 using System.Numerics;
