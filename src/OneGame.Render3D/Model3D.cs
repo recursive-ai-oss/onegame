@@ -127,6 +127,7 @@ public sealed class Material3D
     private float _tintSoftness = 0.02f;
     private float _tintPower = 1f;
     private ViewTintZone3D _tintZone;
+    private float _tintOpacity = -1f;
 
     internal Material3D(Renderer3D renderer, Model3D owner, string name, in MaterialConstants constants, GpuBuffer buffer, GpuBindGroup group, BindGroupEntry[] entries, bool blend, bool doubleSided, bool mask)
     {
@@ -220,13 +221,15 @@ public sealed class Material3D
     /// <summary>
     /// How strongly the base colour is blended toward <see cref="ViewTintColor"/> by the angle between the surface normal and the view
     /// direction, 0 to 1 (0 by default: off, and the output is identical to a material without a tint). Per pixel, with f the clamped dot
-    /// product of the (normal-mapped) normal and the direction to the camera, k = smoothstep(<see cref="ViewTintEdge"/> - <see cref="ViewTintSoftness"/>,
+    /// product of the shading normal and the direction from this pixel to the camera (v is per fragment, not the camera's forward vector;
+    /// the normal is the normal-mapped one when the material has a normal map, so the edge shimmers with ripples, and on a two-sided material it is
+    /// flipped toward the viewer first, so front and back views tint alike), k = smoothstep(<see cref="ViewTintEdge"/> - <see cref="ViewTintSoftness"/>,
     /// <see cref="ViewTintEdge"/> + <see cref="ViewTintSoftness"/>, f) (a hard step at <c>ViewTintEdge</c> when the softness is 0); the weight is k
     /// for <see cref="ViewTintZone3D.InsideCone"/> and 1 - k for <see cref="ViewTintZone3D.OutsideCone"/>, raised to <see cref="ViewTintPower"/>;
-    /// the colour becomes <c>lerp(base, tint, strength * weight)</c>. For a Snell's window seen from under water, point the surface
-    /// normal at the viewer (back faces are flipped for you), set the edge to cos(48.6 degrees) = 0.66 and tint outside the cone with a small
+    /// the colour becomes <c>lerp(base, tint, strength * weight)</c>. For a Snell's window seen from under water, set the edge to cos(48.6 degrees) = 0.66 and tint outside the cone with a small
     /// softness; for a soft Fresnel-like rim tint use an edge of 0, a softness near 1 and a power of 2 or more. Applies to the PBR and toon
-    /// styles (flat and unlit surfaces have no lit normal and ignore it).
+    /// styles (flat and unlit surfaces have no lit normal and ignore it). Every <c>ViewTint*</c> property is a write to the material's constant buffer
+    /// and nothing else: no pipeline, shader or bind group is rebuilt, so toggling the strength every frame is cheap.
     /// </summary>
     public float ViewTintStrength { get => _tintStrength; set => Set(ref _tintStrength, float.IsNaN(value) ? 0f : Math.Clamp(value, 0f, 1f)); }
 
@@ -241,6 +244,14 @@ public sealed class Material3D
 
     /// <summary>An exponent on the tint weight (default 1; at least 0.01). Above 1 pulls the tint toward its extreme, which makes a rim tint fall off like Fresnel.</summary>
     public float ViewTintPower { get => _tintPower; set => Set(ref _tintPower, float.IsNaN(value) ? 1f : Math.Clamp(value, 0.01f, 32f)); }
+
+    /// <summary>
+    /// The opacity the surface moves toward where it is tinted, 0 to 1, or any negative value (the default, -1) to leave the alpha alone:
+    /// alpha becomes <c>lerp(alpha, ViewTintOpacity, strength * weight)</c>, the same share that blends the colour. Use it so water reads as a
+    /// near-opaque mirror outside Snell's window and a clearer window inside. It only has an effect on a material drawn in the blended pass
+    /// (a glTF BLEND material, or <see cref="Opacity"/> below 1); an opaque or cut-out material ignores it. The per-model-instance opacity still multiplies.
+    /// </summary>
+    public float ViewTintOpacity { get => _tintOpacity; set => Set(ref _tintOpacity, float.IsNaN(value) || value < 0f ? -1f : Math.Min(value, 1f)); }
 
     /// <summary>Which side of the edge is tinted (<see cref="ViewTintZone3D.OutsideCone"/> by default).</summary>
     public ViewTintZone3D ViewTintZone { get => _tintZone; set => Set(ref _tintZone, value); }
@@ -335,6 +346,7 @@ public sealed class Material3D
         c.WaterA = new Vector4(_reflect ? _reflectStrength : 0f, _scroll.X, _scroll.Y, 0f);
         c.Flags.Y = _fogExempt ? 1u : 0u;
         c.TintA = new Vector4(_tintColor, _tintStrength);
+        c.TintC = new Vector4(_tintOpacity, 0f, 0f, 0f);
         c.TintB = new Vector4(_tintEdge, _tintSoftness, _tintPower, _tintZone == ViewTintZone3D.InsideCone ? 1f : 0f);
         _device.WriteBuffer(Constants, 0, System.Runtime.InteropServices.MemoryMarshal.AsBytes(new ReadOnlySpan<MaterialConstants>(in c)));
     }

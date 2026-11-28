@@ -386,6 +386,11 @@ public static partial class Runner
             Row("corner red", corner[0] > 200 && corner[1] < 60 && corner[2] < 60, corner);
             var soft = At(plain, 4, 4);
             Row("corner was grey", soft[1] > 20, soft);
+            material.Opacity = 0.5f;
+            var half = At(await Shot().ConfigureAwait(true), 4, 4);
+            material.ViewTintOpacity = 1f;
+            var solid = At(await Shot().ConfigureAwait(true), 4, 4);
+            Row("tint opacity makes the corner opaque", half[0] < 200 && solid[0] > 230, new[] { half[0], solid[0] });
             await WebGpu.SettleAsync(_device).ConfigureAwait(true);
             var messages = _device.TakeValidationMessages();
             return JsonSerializer.Serialize(new Dictionary<string, object?> { ["name"] = "viewtint", ["ok"] = allOk && messages.Length == 0, ["rows"] = rows, ["validation"] = messages }, RunnerJson.Options);
