@@ -46,6 +46,7 @@ Creates a new instance.
 | --- | --- |
 | [`Boolean`](#m-boolean) | Defines the source generated JSON serialization contract metadata for a given type. |
 | [`Default`](#m-default) | The default [`JsonSerializerContext`](https://learn.microsoft.com/dotnet/api/system.text.json.serialization.jsonserializercontext) associated with a default [`JsonSerializerOptions`](https://learn.microsoft.com/dotnet/api/system.text.json.jsonserializeroptions) instance. |
+| [`Double`](#m-double) | Defines the source generated JSON serialization contract metadata for a given type. |
 | [`ExpectationResult`](#m-expectationresult) | Defines the source generated JSON serialization contract metadata for a given type. |
 | [`ExpectationResultArray`](#m-expectationresultarray) | Defines the source generated JSON serialization contract metadata for a given type. |
 | [`GeneratedSerializerOptions`](#m-generatedserializeroptions) | The source-generated options associated with this context. |
@@ -79,6 +80,16 @@ public static ScenarioJson Default { get; }
 The default [`JsonSerializerContext`](https://learn.microsoft.com/dotnet/api/system.text.json.serialization.jsonserializercontext) associated with a default [`JsonSerializerOptions`](https://learn.microsoft.com/dotnet/api/system.text.json.jsonserializeroptions) instance.
 
 **Type:** [`ScenarioJson`](ScenarioJson.md)
+
+### <a id="m-double"></a>Double
+
+```csharp
+public JsonTypeInfo<double> Double { get; }
+```
+
+Defines the source generated JSON serialization contract metadata for a given type.
+
+**Type:** [`JsonTypeInfo`](https://learn.microsoft.com/dotnet/api/system.text.json.serialization.metadata.jsontypeinfo-1)`<double>`
 
 ### <a id="m-expectationresult"></a>ExpectationResult
 

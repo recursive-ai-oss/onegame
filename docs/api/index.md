@@ -9,7 +9,7 @@ How the pages are laid out, which documentation tags they support and how to reg
 | Package | Namespaces | Types | Members | What it is |
 | --- | --- | --- | --- | --- |
 | [RecursiveAI.OneGame.Atlas](OneGame.Atlas/index.md) | 1 | 14 | 119 | Atlas pages and the SVG and image atlas for the 2D renderer. |
-| [RecursiveAI.OneGame.Audio](OneGame.Audio/index.md) | 1 | 58 | 451 | Audio device output and the audio service that drives a mixer. |
+| [RecursiveAI.OneGame.Audio](OneGame.Audio/index.md) | 1 | 58 | 457 | Audio device output and the audio service that drives a mixer. |
 | [RecursiveAI.OneGame.Cli](OneGame.Cli/index.md) | 0 | 0 | 0 | The onegame command: create, build, run, test, capture and replay games. |
 | [RecursiveAI.OneGame.Control](OneGame.Control/index.md) | 1 | 70 | 601 | The control layer shared by the command line, the test API and live control. |
 | [RecursiveAI.OneGame.Core](OneGame.Core/index.md) | 2 | 78 | 615 | Entity runtime: fixed-point numbers, random streams and the attributes that declare entities. |
@@ -31,7 +31,7 @@ How the pages are laid out, which documentation tags they support and how to reg
 | [RecursiveAI.OneGame.Server.Plugins](OneGame.Server.Plugins/index.md) | 1 | 1 | 2 | Loads server plugins into collectible load contexts. CoreCLR only: it uses reflection and assembly loading, so NativeAOT hosts leave it out. |
 | [RecursiveAI.OneGame.Steam](OneGame.Steam/index.md) | 4 | 52 | 283 | Steamworks binding and the store-neutral services (achievements, stats, cloud saves, presence, overlay, ownership) that sit in front of it. |
 | [RecursiveAI.OneGame.Sync](OneGame.Sync/index.md) | 3 | 81 | 595 | Nodes, scopes, loopback transport, saves, command log, replay and drift hashes. |
-| [RecursiveAI.OneGame.Testing](OneGame.Testing/index.md) | 1 | 44 | 437 | The C\# test API: in-process clusters, scenarios, recordings and captures. |
+| [RecursiveAI.OneGame.Testing](OneGame.Testing/index.md) | 1 | 44 | 440 | The C\# test API: in-process clusters, scenarios, recordings and captures. |
 | [RecursiveAI.OneGame.Text](OneGame.Text/index.md) | 1 | 11 | 67 | Text for the UI: font library, shaping, measurement and the glyph atlas. |
 | [RecursiveAI.OneGame.UI](OneGame.UI/index.md) | 2 | 58 | 604 | Retained UI tree with CSS-model styling and flex layout. |
 | [RecursiveAI.OneGame.UI.Kit](OneGame.UI.Kit/index.md) | 1 | 25 | 181 | Base UI component kit: buttons, tables, lists, tabs, text input and more, themed with tokens. |

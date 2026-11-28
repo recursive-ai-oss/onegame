@@ -39,6 +39,8 @@ Creates a request with unit gain, centred, on bus 0.
 | [`Priority`](#m-priority) | Higher priorities steal voices from lower ones when all voices are busy. |
 | [`Source`](#m-source) | The source object obtained from the core's [`IAudioCore.LoadClip()`](IAudioCore.md#m-loadclip-stream) or [`IAudioCore.OpenStream()`](IAudioCore.md#m-openstream-stream-bool). |
 | [`StartAtFrame`](#m-startatframe) | The frame on the core's timeline to start at (0 = as soon as possible). |
+| [`StartOffsetFraction`](#m-startoffsetfraction) | Where in a clip the first pass begins, as a fraction of its length (0.5 is the middle). |
+| [`StartOffsetSeconds`](#m-startoffsetseconds) | Where in a clip the first pass begins, in seconds of the clip's own time. |
 | [`VariablePitch`](#m-variablepitch) | Reserve what the core needs to change the pitch later with [`IAudioCore.SetPitch()`](IAudioCore.md#m-setpitch-voiceid-float-int). |
 
 ### <a id="m-bus"></a>Bus
@@ -130,6 +132,26 @@ public long StartAtFrame { get; init; }
 The frame on the core's timeline to start at (0 = as soon as possible). Frame-exact.
 
 **Type:** `long`
+
+### <a id="m-startoffsetfraction"></a>StartOffsetFraction
+
+```csharp
+public double StartOffsetFraction { get; init; }
+```
+
+Where in a clip the first pass begins, as a fraction of its length (0.5 is the middle). Added to [`VoiceRequest.StartOffsetSeconds`](VoiceRequest.md#m-startoffsetseconds). Default 0.
+
+**Type:** `double`
+
+### <a id="m-startoffsetseconds"></a>StartOffsetSeconds
+
+```csharp
+public double StartOffsetSeconds { get; init; }
+```
+
+Where in a clip the first pass begins, in seconds of the clip's own time. Added to [`VoiceRequest.StartOffsetFraction`](VoiceRequest.md#m-startoffsetfraction) of the clip's length. Only clips take an offset; a core ignores it for streaming sources. Default 0.
+
+**Type:** `double`
 
 ### <a id="m-variablepitch"></a>VariablePitch
 

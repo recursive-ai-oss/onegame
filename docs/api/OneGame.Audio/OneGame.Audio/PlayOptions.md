@@ -37,6 +37,8 @@ Creates options for a plain one-shot on the sfx bus.
 | [`Pitch`](#m-pitch) | Speed and pitch multiplier, 0.0625 to 16. |
 | [`Priority`](#m-priority) | Higher priorities win when all voices are busy. |
 | [`StartAtFrame`](#m-startatframe) | The audio-timeline frame to start at, for sounds that must land on a given frame; 0 plays as soon as possible. |
+| [`StartOffsetFraction`](#m-startoffsetfraction) | Starts the clip this fraction of its length in (0.25 is a quarter of the way). |
+| [`StartOffsetSeconds`](#m-startoffsetseconds) | Starts the clip this many seconds in, measured in the clip's own time (before [`PlayOptions.Pitch`](PlayOptions.md#m-pitch)), so layered looping beds can start out of phase. |
 | [`VariablePitch`](#m-variablepitch) | Set to change the pitch later with [`AudioService.SetPitch()`](AudioService.md#m-setpitch-voiceid-float-double); a sound that starts at pitch 1 ignores later changes otherwise. |
 | [`Volume`](#m-volume) | Linear volume, 0 and up. |
 
@@ -109,6 +111,26 @@ public long StartAtFrame { get; init; }
 The audio-timeline frame to start at, for sounds that must land on a given frame; 0 plays as soon as possible. Default 0.
 
 **Type:** `long`
+
+### <a id="m-startoffsetfraction"></a>StartOffsetFraction
+
+```csharp
+public double StartOffsetFraction { get; init; }
+```
+
+Starts the clip this fraction of its length in (0.25 is a quarter of the way). Adds to [`PlayOptions.StartOffsetSeconds`](PlayOptions.md#m-startoffsetseconds); the same wrap and clamp rules apply. Negative and NaN count as 0. Default 0.
+
+**Type:** `double`
+
+### <a id="m-startoffsetseconds"></a>StartOffsetSeconds
+
+```csharp
+public double StartOffsetSeconds { get; init; }
+```
+
+Starts the clip this many seconds in, measured in the clip's own time (before [`PlayOptions.Pitch`](PlayOptions.md#m-pitch)), so layered looping beds can start out of phase. Adds to [`PlayOptions.StartOffsetFraction`](PlayOptions.md#m-startoffsetfraction). A looping sound wraps an offset past its end into the loop; a one-shot clamps it to the end, so it plays nothing and ends at once. Negative, NaN and infinite values count as 0. A fade-in starts at the offset. Default 0 (the start).
+
+**Type:** `double`
 
 ### <a id="m-variablepitch"></a>VariablePitch
 

@@ -76,6 +76,8 @@ A check on the game's state. Unset fields are not checked.
 | [`Size`](#m-size) | Capture size. |
 | [`SoundFrames`](#m-soundframes) | Only sounds requested in the last this-many frames count (sound); 0 counts every sound since the scenario began. |
 | [`SoundName`](#m-soundname) | The sound's name (sound): the name the clip was loaded under, with or without its file extension. |
+| [`SoundOffsetFraction`](#m-soundoffsetfraction) | Only count sounds played with exactly this `StartOffsetFraction` (sound); null counts any. |
+| [`SoundOffsetSeconds`](#m-soundoffsetseconds) | Only count sounds played with exactly this `StartOffsetSeconds` (sound); null counts any. |
 | [`StoreChecks`](#m-storechecks) | The checks of a [`ExpectKind.Store`](ExpectKind.md#m-store) expectation: a key (owned, not-owned, pending, connection, unfinished, products, recent, or price, currency and micros as `product=value`) and its value. |
 | [`Table`](#m-table) | Hot table name (state), instead of [`ScenarioExpectation.Entity`](ScenarioExpectation.md#m-entity). |
 | [`Text`](#m-text) | The first match's text (ui). |
@@ -489,6 +491,26 @@ public string? SoundName { get; init; }
 The sound's name (sound): the name the clip was loaded under, with or without its file extension.
 
 **Type:** `string?`
+
+### <a id="m-soundoffsetfraction"></a>SoundOffsetFraction
+
+```csharp
+public double? SoundOffsetFraction { get; init; }
+```
+
+Only count sounds played with exactly this `StartOffsetFraction` (sound); null counts any.
+
+**Type:** `double?`
+
+### <a id="m-soundoffsetseconds"></a>SoundOffsetSeconds
+
+```csharp
+public double? SoundOffsetSeconds { get; init; }
+```
+
+Only count sounds played with exactly this `StartOffsetSeconds` (sound); null counts any.
+
+**Type:** `double?`
 
 ### <a id="m-storechecks"></a>StoreChecks
 

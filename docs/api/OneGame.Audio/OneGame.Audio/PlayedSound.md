@@ -47,6 +47,8 @@ One sound the game asked the service to start, as the event log keeps it.
 | [`Music`](#m-music) | True for a music track. |
 | [`Sequence`](#m-sequence) | Counts up from 1 for the life of the service and never repeats, even after old entries were dropped. |
 | [`Sound`](#m-sound) | The name the clip was loaded under ([`AudioService.LoadSound()`](AudioService.md#m-loadsound-stream-string)), or the name given to [`AudioService.PlayMusic()`](AudioService.md#m-playmusic-stream-musicoptions-string). |
+| [`StartOffsetFraction`](#m-startoffsetfraction) | The [`PlayOptions.StartOffsetFraction`](PlayOptions.md#m-startoffsetfraction) the sound was played with. |
+| [`StartOffsetSeconds`](#m-startoffsetseconds) | The [`PlayOptions.StartOffsetSeconds`](PlayOptions.md#m-startoffsetseconds) the sound was played with, after negative and non-finite values became 0. |
 | [`Started`](#m-started) | False when the service dropped the request (command queue full). |
 | [`Volume`](#m-volume) | The requested linear volume. |
 
@@ -109,6 +111,26 @@ public string Sound { get; init; }
 The name the clip was loaded under ([`AudioService.LoadSound()`](AudioService.md#m-loadsound-stream-string)), or the name given to [`AudioService.PlayMusic()`](AudioService.md#m-playmusic-stream-musicoptions-string).
 
 **Type:** `string`
+
+### <a id="m-startoffsetfraction"></a>StartOffsetFraction
+
+```csharp
+public double StartOffsetFraction { get; init; }
+```
+
+The [`PlayOptions.StartOffsetFraction`](PlayOptions.md#m-startoffsetfraction) the sound was played with. Left out of the JSON when 0.
+
+**Type:** `double`
+
+### <a id="m-startoffsetseconds"></a>StartOffsetSeconds
+
+```csharp
+public double StartOffsetSeconds { get; init; }
+```
+
+The [`PlayOptions.StartOffsetSeconds`](PlayOptions.md#m-startoffsetseconds) the sound was played with, after negative and non-finite values became 0. Left out of the JSON when 0.
+
+**Type:** `double`
 
 ### <a id="m-started"></a>Started
 

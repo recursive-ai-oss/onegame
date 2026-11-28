@@ -4,6 +4,8 @@ All notable changes to onegame are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-11-28
+
 ### Added
 
 - `PlayOptions.StartOffsetSeconds` and `StartOffsetFraction` start a clip partway in (in the clip's own time, before pitch), so layered looping beds can start out of phase without copying the clip. A looping sound wraps an offset past its end into the loop; a one-shot clamps it to the end and plays nothing. `PlayedSound`, the `audio_events` op and a scenario result carry the offset, written only when non-zero, and the scenario `sound:` expectation takes optional `offset` and `offset-fraction` filters.
