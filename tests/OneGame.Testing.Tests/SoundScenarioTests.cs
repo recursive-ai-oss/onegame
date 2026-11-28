@@ -37,6 +37,10 @@ public class SoundScenarioTests
             {
                 audio.Play(_click);
             }
+            else if (input.Kind == PlatformEventKind.KeyDown && input.Key == Key.Enter)
+            {
+                audio.Play(_click, new PlayOptions { StartOffsetSeconds = 0.01, StartOffsetFraction = 0.5 });
+            }
         }
     }
 
@@ -72,6 +76,38 @@ public class SoundScenarioTests
         Assert.All(result.Sounds, s => Assert.Equal("click.ogg", s.Sound));
         Assert.True(result.Sounds[1].Frame > result.Sounds[0].Frame);
         Assert.Contains("\"sounds\":[{\"sequence\":", json);
+    }
+
+    [Fact]
+    public void ThePlayOffsetReachesTheLogTheOpAndTheExpectation()
+    {
+        const string yaml = """
+            name: offsets
+            steps:
+              - press: Space
+              - press: Enter
+              - step: 2
+            expect:
+              - sound: { name: click, count: 2 }
+              - sound: { name: click, count: 1, offset: 0.01 }
+              - sound: { name: click, count: 1, offset: 0.01, offset-fraction: 0.5 }
+              - sound: { name: click, count: 0, offset: 0.02 }
+            """;
+        using var audio = Audio();
+        using var cluster = TestCluster.Start(new ClickGame(audio), new TestOptions { Width = 320, Height = 200, Gpu = GpuMode.Off });
+        cluster.Client.Control.Audio = audio;
+        var result = cluster.Run(ScenarioParser.Parse(yaml));
+        var json = JsonSerializer.Serialize(result, ScenarioJson.Default.ScenarioResult);
+        Assert.True(result.Passed, json);
+        Assert.Equal(0, result.Sounds![0].StartOffsetSeconds);
+        Assert.Equal(0.01, result.Sounds[1].StartOffsetSeconds);
+        Assert.Equal(0.5, result.Sounds[1].StartOffsetFraction);
+        // Only the sound with an offset names one; the plain sound's JSON is as before.
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Count(json, "startOffsetSeconds"));
+
+        var op = cluster.Client.Call("audio_events", """{"since":0}""");
+        Assert.Contains("\"startOffsetFraction\":0.5", op);
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Count(op, "startOffsetSeconds"));
     }
 
     [Fact]

@@ -225,7 +225,11 @@ public sealed class ScenarioRunner
         frame = root.GetProperty("frame").GetInt64();
         return [.. root.GetProperty("events").EnumerateArray().Select(e => new PlayedSound(
             e.GetProperty("sequence").GetInt64(), e.GetProperty("frame").GetInt64(), e.GetProperty("sound").GetString()!, e.GetProperty("bus").GetInt32(),
-            e.GetProperty("volume").GetSingle(), e.GetProperty("loop").GetBoolean(), e.GetProperty("music").GetBoolean(), e.GetProperty("started").GetBoolean()))];
+            e.GetProperty("volume").GetSingle(), e.GetProperty("loop").GetBoolean(), e.GetProperty("music").GetBoolean(), e.GetProperty("started").GetBoolean())
+        {
+            StartOffsetSeconds = e.TryGetProperty("startOffsetSeconds", out var os) ? os.GetDouble() : 0,
+            StartOffsetFraction = e.TryGetProperty("startOffsetFraction", out var of) ? of.GetDouble() : 0,
+        })];
     }
 
     private long HapticLastSequence()
@@ -288,8 +292,20 @@ public sealed class ScenarioRunner
     {
         var events = ReadSounds(out var frame);
         var name = e.SoundName!;
-        var count = events.Count(ev => (ev.Sound == name || Path.GetFileNameWithoutExtension(ev.Sound) == name) && ev.Started && (e.SoundFrames <= 0 || ev.Frame > frame - e.SoundFrames));
+        var count = events.Count(ev => (ev.Sound == name || Path.GetFileNameWithoutExtension(ev.Sound) == name) && ev.Started && (e.SoundFrames <= 0 || ev.Frame > frame - e.SoundFrames)
+            && (e.SoundOffsetSeconds is not { } wantSeconds || ev.StartOffsetSeconds == wantSeconds)
+            && (e.SoundOffsetFraction is not { } wantFraction || ev.StartOffsetFraction == wantFraction));
         var target = e.SoundFrames > 0 ? $"sound {name} in the last {e.SoundFrames} frames" : $"sound {name}";
+        if (e.SoundOffsetSeconds is { } os)
+        {
+            target += $" starting {os.ToString(CultureInfo.InvariantCulture)} s in";
+        }
+
+        if (e.SoundOffsetFraction is { } of)
+        {
+            target += $" starting at {of.ToString(CultureInfo.InvariantCulture)} of its length";
+        }
+
         var problems = new List<string>();
         var wanted = new List<string>();
         if (e.Count is { } exact)
