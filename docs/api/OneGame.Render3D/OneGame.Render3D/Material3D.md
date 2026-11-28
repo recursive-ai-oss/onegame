@@ -32,6 +32,7 @@ A material on the GPU: constants and textures bound as one group. Its [`Material
 | [`UvScroll`](#m-uvscroll) | A constant texture-space velocity, in texture units per second, added to every texture's coordinates of this material after its own transform: the water drifts when [`Scene3D.Time`](Scene3D.md#m-time) advances. |
 | [`ViewTintColor`](#m-viewtintcolor) | The colour the base colour is blended toward by [`Material3D.ViewTintStrength`](Material3D.md#m-viewtintstrength), linear RGB (white by default). |
 | [`ViewTintEdge`](#m-viewtintedge) | The facing value (cosine of the angle between normal and view direction, 0 to 1) at the middle of the tint's edge. |
+| [`ViewTintOpacity`](#m-viewtintopacity) | The opacity the surface moves toward where it is tinted, 0 to 1, or any negative value (the default, -1) to leave the alpha alone: alpha becomes `lerp(alpha, ViewTintOpacity, strength * weight)`, the same share that blends the colour. |
 | [`ViewTintPower`](#m-viewtintpower) | An exponent on the tint weight (default 1; at least 0.01). |
 | [`ViewTintSoftness`](#m-viewtintsoftness) | Half the width of the edge's transition, in facing units, 0 to 1. |
 | [`ViewTintStrength`](#m-viewtintstrength) | How strongly the base colour is blended toward [`Material3D.ViewTintColor`](Material3D.md#m-viewtintcolor) by the angle between the surface normal and the view direction, 0 to 1 (0 by default: off, and the output is identical to a material without a tint). |
@@ -207,6 +208,16 @@ The facing value (cosine of the angle between normal and view direction, 0 to 1)
 
 **Type:** `float`
 
+### <a id="m-viewtintopacity"></a>ViewTintOpacity
+
+```csharp
+public float ViewTintOpacity { get; set; }
+```
+
+The opacity the surface moves toward where it is tinted, 0 to 1, or any negative value (the default, -1) to leave the alpha alone: alpha becomes `lerp(alpha, ViewTintOpacity, strength * weight)`, the same share that blends the colour. Use it so water reads as a near-opaque mirror outside Snell's window and a clearer window inside. It only has an effect on a material drawn in the blended pass (a glTF BLEND material, or [`Material3D.Opacity`](Material3D.md#m-opacity) below 1); an opaque or cut-out material ignores it. The per-model-instance opacity still multiplies.
+
+**Type:** `float`
+
 ### <a id="m-viewtintpower"></a>ViewTintPower
 
 ```csharp
@@ -233,7 +244,7 @@ Half the width of the edge's transition, in facing units, 0 to 1. 0 makes a shar
 public float ViewTintStrength { get; set; }
 ```
 
-How strongly the base colour is blended toward [`Material3D.ViewTintColor`](Material3D.md#m-viewtintcolor) by the angle between the surface normal and the view direction, 0 to 1 (0 by default: off, and the output is identical to a material without a tint). Per pixel, with f the clamped dot product of the (normal-mapped) normal and the direction to the camera, k = smoothstep([`Material3D.ViewTintEdge`](Material3D.md#m-viewtintedge) - [`Material3D.ViewTintSoftness`](Material3D.md#m-viewtintsoftness), [`Material3D.ViewTintEdge`](Material3D.md#m-viewtintedge) + [`Material3D.ViewTintSoftness`](Material3D.md#m-viewtintsoftness), f) (a hard step at `ViewTintEdge` when the softness is 0); the weight is k for [`ViewTintZone3D.InsideCone`](ViewTintZone3D.md#m-insidecone) and 1 - k for [`ViewTintZone3D.OutsideCone`](ViewTintZone3D.md#m-outsidecone), raised to [`Material3D.ViewTintPower`](Material3D.md#m-viewtintpower); the colour becomes `lerp(base, tint, strength * weight)`. For a Snell's window seen from under water, point the surface normal at the viewer (back faces are flipped for you), set the edge to cos(48.6 degrees) = 0.66 and tint outside the cone with a small softness; for a soft Fresnel-like rim tint use an edge of 0, a softness near 1 and a power of 2 or more. Applies to the PBR and toon styles (flat and unlit surfaces have no lit normal and ignore it).
+How strongly the base colour is blended toward [`Material3D.ViewTintColor`](Material3D.md#m-viewtintcolor) by the angle between the surface normal and the view direction, 0 to 1 (0 by default: off, and the output is identical to a material without a tint). Per pixel, with f the clamped dot product of the shading normal and the direction from this pixel to the camera (v is per fragment, not the camera's forward vector; the normal is the normal-mapped one when the material has a normal map, so the edge shimmers with ripples, and on a two-sided material it is flipped toward the viewer first, so front and back views tint alike), k = smoothstep([`Material3D.ViewTintEdge`](Material3D.md#m-viewtintedge) - [`Material3D.ViewTintSoftness`](Material3D.md#m-viewtintsoftness), [`Material3D.ViewTintEdge`](Material3D.md#m-viewtintedge) + [`Material3D.ViewTintSoftness`](Material3D.md#m-viewtintsoftness), f) (a hard step at `ViewTintEdge` when the softness is 0); the weight is k for [`ViewTintZone3D.InsideCone`](ViewTintZone3D.md#m-insidecone) and 1 - k for [`ViewTintZone3D.OutsideCone`](ViewTintZone3D.md#m-outsidecone), raised to [`Material3D.ViewTintPower`](Material3D.md#m-viewtintpower); the colour becomes `lerp(base, tint, strength * weight)`. For a Snell's window seen from under water, set the edge to cos(48.6 degrees) = 0.66 and tint outside the cone with a small softness; for a soft Fresnel-like rim tint use an edge of 0, a softness near 1 and a power of 2 or more. Applies to the PBR and toon styles (flat and unlit surfaces have no lit normal and ignore it). Every `ViewTint*` property is a write to the material's constant buffer and nothing else: no pipeline, shader or bind group is rebuilt, so toggling the strength every frame is cheap.
 
 **Type:** `float`
 

@@ -28,6 +28,7 @@ public struct Pbr.Material
 | [`StyleB`](#m-styleb) |  |
 | [`TintA`](#m-tinta) |  |
 | [`TintB`](#m-tintb) |  |
+| [`TintC`](#m-tintc) |  |
 | [`WaterA`](#m-watera) |  |
 | [`Xf_0`](#m-xf-0) |  |
 | [`Xf_1`](#m-xf-1) |  |
@@ -115,7 +116,7 @@ public Vector4 P1;
 ### <a id="m-size"></a>Size
 
 ```csharp
-public const uint Size = 336;
+public const uint Size = 352;
 ```
 
 **Type:** `uint`
@@ -148,6 +149,14 @@ public Vector4 TintA;
 
 ```csharp
 public Vector4 TintB;
+```
+
+**Type:** [`Vector4`](https://learn.microsoft.com/dotnet/api/system.numerics.vector4)
+
+### <a id="m-tintc"></a>TintC
+
+```csharp
+public Vector4 TintC;
 ```
 
 **Type:** [`Vector4`](https://learn.microsoft.com/dotnet/api/system.numerics.vector4)
