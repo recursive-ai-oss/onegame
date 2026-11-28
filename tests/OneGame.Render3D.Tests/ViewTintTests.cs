@@ -163,4 +163,92 @@ public class ViewTintTests
             Assert.True(Mix(plain, pulled, mid) < Mix(plain, soft, mid), "a higher power weakens the middle of the fade");
         }
     }
+
+    [Fact]
+    public void OpacityMovesAlphaInsideAndOutsideTheConeAndLeavesItAloneByDefault()
+    {
+        var (rig, scene, material) = Make();
+        using (rig)
+        {
+            // A black translucent sphere over a white background: the pixel is (1 - alpha), so alpha is read straight from the capture.
+            scene.Environment.BackgroundColor = Vector3.One;
+            scene.Lights.Clear();
+            material.Opacity = 0.85f;
+            material.ViewTintColor = Vector3.Zero;
+            var baseColor = Render(rig, scene);
+            var radius = 0;
+            while ((N / 2) + radius + 1 < N && At(baseColor, (N / 2) + radius + 1, N / 2).X < 0.99f)
+            {
+                radius++;
+            }
+
+            Assert.InRange(radius, 40, 64);
+            var inner = (int)(radius * 0.60f);
+            var outer = (int)(radius * 0.88f);
+            float Alpha(float[] px, int dx) => 1f - At(px, (N / 2) + dx, N / 2).X;
+            Assert.InRange(Alpha(baseColor, inner), 0.83f, 0.87f);
+            Assert.InRange(Alpha(baseColor, outer), 0.83f, 0.87f);
+
+            // The new property present but unset, and strength 0 with an opacity set: identical to the untouched render.
+            material.ViewTintStrength = 0f;
+            material.ViewTintOpacity = 0.3f;
+            Assert.Equal(baseColor, Render(rig, scene));
+            material.ViewTintOpacity = -1f;
+            material.ViewTintStrength = 1f;
+            material.ViewTintEdge = 0.66f;
+            material.ViewTintSoftness = 0f;
+            Assert.Equal(baseColor, Render(rig, scene));
+
+            // Opaque outside the cone, clear window inside.
+            material.ViewTintOpacity = 1f;
+            var outside = Render(rig, scene);
+            Save(outside, "viewtint-opacity");
+            Assert.InRange(Alpha(outside, inner), 0.83f, 0.87f);
+            Assert.InRange(Alpha(outside, outer), 0.99f, 1.001f);
+            material.ViewTintZone = ViewTintZone3D.InsideCone;
+            material.ViewTintOpacity = 0.3f;
+            var inside = Render(rig, scene);
+            Assert.InRange(Alpha(inside, inner), 0.29f, 0.31f);
+            Assert.InRange(Alpha(inside, outer), 0.83f, 0.87f);
+        }
+    }
+
+    [Fact]
+    public void ATwoSidedSurfaceTintsTheSameFromBothSides()
+    {
+        using var rig = new Rig(N, N, GpuFormat.Rgba16Float);
+        var material = rig.Renderer.CreateMaterial("sheet", doubleSided: true, baseColor: new Vector4(0.8f, 0.8f, 0.8f, 1f));
+        var nz = Vector3.UnitZ;
+        MeshVertex3D[] quad = [new(new Vector3(-5, -5, 0), nz, default), new(new Vector3(5, -5, 0), nz, default), new(new Vector3(5, 5, 0), nz, default), new(new Vector3(-5, 5, 0), nz, default)];
+        using var mesh = rig.Renderer.CreateMesh(material, quad, [0, 1, 2, 0, 2, 3], "sheet");
+        material.ViewTintColor = new Vector3(1, 0, 0);
+        material.ViewTintStrength = 1f;
+        material.ViewTintEdge = 0.8f;
+        material.ViewTintSoftness = 0f;
+        float[] Shot(float z)
+        {
+            var camera = Camera3D.LookAt(new Vector3(0, 0, z), Vector3.Zero, Vector3.UnitY);
+            camera.YFov = MathF.PI / 2f;
+            var scene = new Scene3D { Camera = camera, Samples = 1 };
+            scene.Add(mesh.Model);
+            scene.Environment.Intensity = 0f;
+            scene.Environment.Background = BackgroundMode.Color;
+            scene.Environment.BackgroundColor = Vector3.Zero;
+            scene.Post.Bloom = false;
+            scene.Post.ToneMapper = ToneMapper.None;
+            scene.Lights.Add(Light3D.Directional(new Vector3(0, 0, -1), Vector3.One, 3f));
+            scene.Lights.Add(Light3D.Directional(new Vector3(0, 0, 1), Vector3.One, 3f));
+            return Render(rig, scene);
+        }
+
+        // Seen from 3 units away, f is 1 in the middle and about 0.58 at the corners; the edge at 0.8 splits them.
+        foreach (var z in new[] { 3f, -3f })
+        {
+            var px = Shot(z);
+            var corner = At(px, 4, 4);
+            var middle = At(px, N / 2, N / 2);
+            Assert.True(corner.X > 0.1f && corner.Y < 0.05f && corner.Z < 0.05f, $"z={z}: corner should be pure tint, got {corner}");
+            Assert.True(middle.Y > 0.1f, $"z={z}: the middle faces the camera and stays untinted, got {middle}");
+        }
+    }
 }

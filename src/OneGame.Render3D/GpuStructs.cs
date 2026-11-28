@@ -81,6 +81,7 @@ internal struct MaterialConstants
     public Vector4 WaterA;
     public Vector4 TintA;
     public Vector4 TintB;
+    public Vector4 TintC;
 }
 
 [StructLayout(LayoutKind.Sequential, Size = (int)GpuDevice.DynamicOffsetAlignment)]
