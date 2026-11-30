@@ -61,7 +61,7 @@ Then read, in order:
 
 - [docs/first-game.md](docs/first-game.md): the game `onegame new` writes, line by line, then run, test and export.
 - [docs/2d.md](docs/2d.md), [docs/input.md](docs/input.md) and [docs/assets.md](docs/assets.md): drawing sprites, shapes and text, input actions and rebinding, and loading files with hot reload; [docs/hot-reload.md](docs/hot-reload.md): editing the game's C# while it runs.
-- [docs/tweens.md](docs/tweens.md), [docs/particles.md](docs/particles.md) and [docs/saves.md](docs/saves.md): animating view state and styles, particle effects, and save slots and settings.
+- [docs/tweens.md](docs/tweens.md), [docs/particles.md](docs/particles.md) and [docs/saves.md](docs/saves.md): animating view state and styles, particle effects, and save slots and settings. [docs/device-loss.md](docs/device-loss.md): what a game does when the graphics device is lost (save, then exit or reload).
 - [docs/animation.md](docs/animation.md): 3D character animation (blending, state machines, baked root motion); [docs/navigation.md](docs/navigation.md): grid paths and crowds kept in the world; [docs/physics.md](docs/physics.md): 2D and 3D rigid bodies, characters, vehicles and triggers kept in the world (`dotnet add package RecursiveAI.OneGame.Physics`).
 - [docs/pages.md](docs/pages.md): screens written in HTML and CSS (or a style tree) through OneRender, drawn by the engine.
 - [docs/driving-a-game.md](docs/driving-a-game.md): making a game, scenarios, replays, captures and live control.

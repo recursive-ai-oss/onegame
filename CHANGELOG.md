@@ -4,6 +4,11 @@ All notable changes to onegame are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- A lost graphics device (a driver reset, a removed GPU, a destroyed browser device) now reaches the game. `GameInstance.DeviceLost` is raised once, on the game's thread, with a `DeviceLostInfo` (backend, operation, reason, message), whichever path met the loss first: frame, present, capture, upload, the game's own call (`ReportDeviceLost`) or the device's own signal. After it the instance makes no GPU calls and the window, input, ticks, saves and non-GPU control operations keep working. With no handler the game closes and `GameApp.Run` returns the new `ExitCodes.DeviceLost` (6). `GameInstance.IsDeviceLost`, `DeviceLoss` and `SimulateDeviceLoss()`, `PresentedCaptureFailure.DeviceLost` and `BrowserPage.Reload()` are new. A `GameHost` drops a lost device so the next run makes a new one. The engine does not recreate the device in place. See `docs/device-loss.md`.
+- Control: every GPU operation answers the error code `device_lost` after a loss, on the live server and the web control channel; `info` reports `deviceLost`; the `device_lose` operation simulates a loss.
+
 ## [2.7.0] - 2026-11-28
 
 ### Added

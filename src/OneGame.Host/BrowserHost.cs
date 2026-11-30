@@ -36,11 +36,20 @@ internal static class BrowserHost
                 devTools().Run(instance, args, output);
             }
 
+            var lossLogged = false;
             BrowserPage.StartFrames(_ =>
             {
                 if (!instance.QuitRequested)
                 {
                     instance.RunHostedFrame(paused: instance.HostPaused);
+                }
+
+                if (!lossLogged && instance.DeviceLoss is { } loss)
+                {
+                    // With no DeviceLost handler the game has stopped drawing and is closing; say why in the console.
+                    lossLogged = true;
+                    Failure = loss.Message;
+                    Console.Error.WriteLine("onegame: " + loss.Message + (instance.DeviceLossUnhandled ? " The game has no DeviceLost handler, so it stopped. Reload the page." : ""));
                 }
             });
         }

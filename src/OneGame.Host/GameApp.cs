@@ -26,6 +26,9 @@ public static class ExitCodes
 
     /// <summary>The requested feature exists only in development builds and this build has none of it.</summary>
     public const int NoDevTools = 5;
+
+    /// <summary>The graphics device was lost (a driver reset, the GPU removed) before the run ended. The game was told through <see cref="GameInstance.DeviceLost"/> and had the chance to save; see <c>docs/device-loss.md</c>.</summary>
+    public const int DeviceLost = 6;
 }
 
 /// <summary>The command line of a game: <c>--name value</c>, <c>--name=value</c> and bare <c>--flag</c>.</summary>
@@ -260,6 +263,12 @@ public static class GameApp
             else
             {
                 instance.RunRealtime(frames);
+            }
+
+            if (instance.DeviceLoss is { } loss)
+            {
+                // The game had its chance to save in its DeviceLost handler; the run ends with its own code so scripts can tell it from a crash.
+                return Fail(json, output, error, ExitCodes.DeviceLost, "device_lost", loss.Message + (instance.DeviceLossUnhandled ? " The game has no DeviceLost handler, so it closed." : ""));
             }
 
             WriteSummary(instance, json, output);

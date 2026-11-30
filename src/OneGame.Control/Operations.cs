@@ -85,7 +85,15 @@ public sealed record InfoResult(
 
     /// <summary>Gets frame timing as <c>overlay</c> reports it; present only while timing runs (the debug panel is visible).</summary>
     public TimingReport? Timing { get; init; }
+
+    /// <summary>Gets what happened to the graphics device when it was lost (backend, operation, reason); null while it is fine. Once set, every operation that needs the device answers <c>device_lost</c>.</summary>
+    public OneGame.Host.DeviceLostInfo? DeviceLost { get; init; }
 }
+
+/// <summary>Result of <c>device_lose</c>.</summary>
+/// <param name="Simulated">True when this call made the device behave as lost; false when it already was, or the device layer cannot simulate a loss.</param>
+/// <param name="DeviceLost">The loss as the game saw it, or null when the device is still fine.</param>
+public sealed record DeviceLossResult(bool Simulated, OneGame.Host.DeviceLostInfo? DeviceLost);
 
 /// <summary>The art atlas (SVG and image pages) as reported by <c>info</c>.</summary>
 /// <param name="Pages">Pages in use.</param>
@@ -237,6 +245,7 @@ public sealed record BusLoudnessStatus(int Index, string? Name, OneGame.Audio.Lo
 /// <summary>Source-generated JSON metadata for control results; nothing here uses reflection.</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, WriteIndented = false, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(InfoResult))]
+[JsonSerializable(typeof(DeviceLossResult))]
 [JsonSerializable(typeof(OneGame.Steam.Input.SteamInputReport))]
 [JsonSerializable(typeof(AudioEventsResult))]
 [JsonSerializable(typeof(HapticsResult))]
@@ -386,6 +395,9 @@ public static partial class ControlOps
         ..ActionOps,
         ..AudioEventOps,
         ..HapticOps,
+        new("device_lose",
+            "Test hook: make the graphics device behave as if the driver had reset it, so a game's DeviceLost handler and its save-and-exit or reload path can be rehearsed. Returns {simulated, deviceLost}. Afterwards every operation that needs the device (capture_frame, capture_sequence, render_graph, pick, project, scene_models, environment, draw_view, shaders, hot_reload) answers the error 'device_lost', while step, state, input and saves keep working. info reports deviceLost. Debug builds only, like all control.",
+            NoArgs, false),
         ..SimEventOps,
         ..WindowOps,
         ..GestureOps,

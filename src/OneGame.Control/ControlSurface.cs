@@ -94,9 +94,20 @@ public sealed partial class ControlSurface : IControlEndpoint
             }
 
             var a = new Args(doc.RootElement);
+            if (Game.DeviceLoss is { } lost && NeedsDevice(op))
+            {
+                throw DeviceLostError(lost);
+            }
+
             try
             {
                 return await DispatchAsync(op, a);
+            }
+            catch (RecursiveAI.OneGpu.GpuDeviceLostException ex)
+            {
+                // A call met the loss first: the game hears about it (once) exactly as if its own frame had.
+                Game.ReportDeviceLost(ex);
+                throw DeviceLostError(Game.DeviceLoss!, ex);
             }
             catch (KeyNotFoundException ex)
             {
@@ -113,9 +124,21 @@ public sealed partial class ControlSurface : IControlEndpoint
         }
     }
 
+    // The operations that draw, read pixels back or create GPU resources. Everything else keeps working after a device loss.
+    private static bool NeedsDevice(string op) => op is "capture_frame" or "capture_sequence" or "render_graph" or "pick" or "project" or "scene_models" or "environment" or "draw_view" or "shaders" or "hot_reload";
+
+    private static ControlException DeviceLostError(DeviceLostInfo lost, Exception? inner = null) =>
+        inner is null ? new("device_lost", LostText(lost)) : new("device_lost", LostText(lost), inner);
+
+    private static string LostText(DeviceLostInfo lost) =>
+        lost.Message + " The game keeps running without drawing: save and exit, or reload the page. Operations that need the graphics device fail until then.";
+
+    private DeviceLossResult DeviceLose() => new(Game.SimulateDeviceLoss(), Game.DeviceLoss);
+
     private ControlResult Dispatch(string op, Args a) => op switch
     {
         "info" => Json(Info(), ControlJson.Default.InfoResult),
+        "device_lose" => Json(DeviceLose(), ControlJson.Default.DeviceLossResult),
         "hash" or "reset" or "quit" or "step" or "screen_open" or "fixture_load" or "snapshot_load" => Json(Mutate(op, a), ControlJson.Default.StateResult),
         "state_query" => new ControlResult(StateQuery(a)),
         "state_patch" => Json(StatePatch(a), ControlJson.Default.PatchResult),
@@ -229,7 +252,7 @@ public sealed partial class ControlSurface : IControlEndpoint
     private InfoResult Info() => new(
         Game.Definition.Name, Game.World.Tick, Game.Frame, HashText(), Game.Window.Width, Game.Window.Height, Game.UiScale,
         Game.Options.Headless, Game.CurrentScreen, Game.World.Entities.Count, [.. Game.ScreenNames], [.. Game.FixtureNames], Game.Stage.Name, Game.AdapterName, Game.DriftReports.Count,
-        Game.Platform.Backend.ToString().ToLowerInvariant(), Game.PresentedFrames, Game.UiScaleOverride) { Atlas = AtlasReport(), Timing = TimingNow() };
+        Game.Platform.Backend.ToString().ToLowerInvariant(), Game.PresentedFrames, Game.UiScaleOverride) { Atlas = AtlasReport(), Timing = TimingNow(), DeviceLost = Game.DeviceLoss };
 
     private AtlasInfo AtlasReport()
     {
