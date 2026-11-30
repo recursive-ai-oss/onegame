@@ -68,6 +68,8 @@ Creates a new instance.
 | [`CommandsResultArray`](#m-commandsresultarray) | Defines the source generated JSON serialization contract metadata for a given type. |
 | [`ContrastCheck`](#m-contrastcheck) | Defines the source generated JSON serialization contract metadata for a given type. |
 | [`Default`](#m-default) | The default [`JsonSerializerContext`](https://learn.microsoft.com/dotnet/api/system.text.json.serialization.jsonserializercontext) associated with a default [`JsonSerializerOptions`](https://learn.microsoft.com/dotnet/api/system.text.json.jsonserializeroptions) instance. |
+| [`DeviceLossResult`](#m-devicelossresult) | Defines the source generated JSON serialization contract metadata for a given type. |
+| [`DeviceLostInfo`](#m-devicelostinfo) | Defines the source generated JSON serialization contract metadata for a given type. |
 | [`Double`](#m-double) | Defines the source generated JSON serialization contract metadata for a given type. |
 | [`DoubleArray`](#m-doublearray) | Defines the source generated JSON serialization contract metadata for a given type. |
 | [`Draw2DReport`](#m-draw2dreport) | Defines the source generated JSON serialization contract metadata for a given type. |
@@ -413,6 +415,26 @@ public static ControlJson Default { get; }
 The default [`JsonSerializerContext`](https://learn.microsoft.com/dotnet/api/system.text.json.serialization.jsonserializercontext) associated with a default [`JsonSerializerOptions`](https://learn.microsoft.com/dotnet/api/system.text.json.jsonserializeroptions) instance.
 
 **Type:** [`ControlJson`](ControlJson.md)
+
+### <a id="m-devicelossresult"></a>DeviceLossResult
+
+```csharp
+public JsonTypeInfo<DeviceLossResult> DeviceLossResult { get; }
+```
+
+Defines the source generated JSON serialization contract metadata for a given type.
+
+**Type:** [`JsonTypeInfo`](https://learn.microsoft.com/dotnet/api/system.text.json.serialization.metadata.jsontypeinfo-1)&lt;[`DeviceLossResult`](DeviceLossResult.md)&gt;
+
+### <a id="m-devicelostinfo"></a>DeviceLostInfo
+
+```csharp
+public JsonTypeInfo<DeviceLostInfo> DeviceLostInfo { get; }
+```
+
+Defines the source generated JSON serialization contract metadata for a given type.
+
+**Type:** [`JsonTypeInfo`](https://learn.microsoft.com/dotnet/api/system.text.json.serialization.metadata.jsontypeinfo-1)&lt;[`DeviceLostInfo`](../../OneGame.Host/OneGame.Host/DeviceLostInfo.md)&gt;
 
 ### <a id="m-double"></a>Double
 

@@ -11,18 +11,18 @@ How the pages are laid out, which documentation tags they support and how to reg
 | [RecursiveAI.OneGame.Atlas](OneGame.Atlas/index.md) | 1 | 14 | 119 | Atlas pages and the SVG and image atlas for the 2D renderer. |
 | [RecursiveAI.OneGame.Audio](OneGame.Audio/index.md) | 1 | 58 | 457 | Audio device output and the audio service that drives a mixer. |
 | [RecursiveAI.OneGame.Cli](OneGame.Cli/index.md) | 0 | 0 | 0 | The onegame command: create, build, run, test, capture and replay games. |
-| [RecursiveAI.OneGame.Control](OneGame.Control/index.md) | 1 | 70 | 601 | The control layer shared by the command line, the test API and live control. |
+| [RecursiveAI.OneGame.Control](OneGame.Control/index.md) | 1 | 71 | 607 | The control layer shared by the command line, the test API and live control. |
 | [RecursiveAI.OneGame.Core](OneGame.Core/index.md) | 2 | 78 | 615 | Entity runtime: fixed-point numbers, random streams and the attributes that declare entities. |
 | [RecursiveAI.OneGame.Gltf](OneGame.Gltf/index.md) | 1 | 62 | 371 | glTF 2.0 import: scenes, meshes, materials, skins and animations, safe on untrusted input. |
 | [RecursiveAI.OneGame.Gpu](OneGame.Gpu/index.md) | 1 | 16 | 117 | Render graph over the GPU layer (RecursiveAI.OneGpu). |
-| [RecursiveAI.OneGame.Host](OneGame.Host/index.md) | 1 | 74 | 632 | The game host: window, input, fixed-step simulation, UI and render stage for one game, windowed or headless. |
+| [RecursiveAI.OneGame.Host](OneGame.Host/index.md) | 1 | 75 | 644 | The game host: window, input, fixed-step simulation, UI and render stage for one game, windowed or headless. |
 | [RecursiveAI.OneGame.Live](OneGame.Live/index.md) | 1 | 3 | 12 | Development-build tools of a running game: live control over MCP, scenario runs, captures and replays. Release builds do not reference this project. |
 | [RecursiveAI.OneGame.Navigation](OneGame.Navigation/index.md) | 1 | 21 | 164 | Pathfinding for deterministic simulations: grid searches on fixed-point positions, budgeted over several ticks, and crowds with avoidance, with state that is saved, restored and hashed with the world. |
 | [RecursiveAI.OneGame.Net](OneGame.Net/index.md) | 1 | 28 | 231 | Network transports behind the message-channel seam: reliable UDP, WebSocket, and a network conditioner for tests. |
 | [RecursiveAI.OneGame.Pages](OneGame.Pages/index.md) | 2 | 34 | 245 | Draws OneRender pages (builder trees and HTML) through the render graph, with input, host scopes and harness support. |
 | [RecursiveAI.OneGame.Particles](OneGame.Particles/index.md) | 1 | 8 | 72 | Particle emitters: a seedable, allocation-free simulation for sparks, smoke, dust and trails, drawn by the 2D and 3D renderers. |
 | [RecursiveAI.OneGame.Physics](OneGame.Physics/index.md) | 1 | 48 | 441 | 2D and 3D rigid bodies, characters, vehicles, triggers and queries for deterministic simulations on fixed-point positions, stepped by the sim tick, with state that is saved, restored and hashed with the world. |
-| [RecursiveAI.OneGame.Platform](OneGame.Platform/index.md) | 1 | 59 | 616 | Windows, input, controllers and the app lifecycle per operating system. |
+| [RecursiveAI.OneGame.Platform](OneGame.Platform/index.md) | 1 | 59 | 617 | Windows, input, controllers and the app lifecycle per operating system. |
 | [RecursiveAI.OneGame.Purchases](OneGame.Purchases/index.md) | 1 | 22 | 163 | In-app purchases: one store-neutral API over StoreKit, Google Play Billing and a scriptable fake store. |
 | [RecursiveAI.OneGame.Render2D](OneGame.Render2D/index.md) | 2 | 69 | 444 | Sprite, tilemap and text renderer. |
 | [RecursiveAI.OneGame.Render3D](OneGame.Render3D/index.md) | 2 | 184 | 1312 | Physically based 3D renderer: glTF materials, clustered forward lighting, image-based lighting, bloom and tone mapping on the render graph. |

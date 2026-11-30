@@ -35,6 +35,7 @@ dotnet add package RecursiveAI.OneGame.Control
 | [`ControlServer`](OneGame.Control/ControlServer.md) | class | A game's control operations served as Model Context Protocol tools by RecursiveAI.OneModelContext: every [`ControlOp`](OneGame.Control/ControlOp.md) is a tool of the same name with the same schema, and an operation's [`ControlResult`](OneGame.Control/ControlResult.md) is the tool's text (and, for a capture, an image). |
 | [`ControlSurface`](OneGame.Control/ControlSurface.md) | class | The control layer: every operation of [`ControlOps`](OneGame.Control/ControlOps.md) run against one [`GameInstance`](../OneGame.Host/OneGame.Host/GameInstance.md). |
 | [`DebugOverlay`](OneGame.Control/DebugOverlay.md) | class | The on-screen debug panel of development builds: frame time, entity count, network figures when the game is connected, and the audio device's counters. |
+| [`DeviceLossResult`](OneGame.Control/DeviceLossResult.md) | record | Result of `device_lose`. |
 | [`Draw2DReport`](OneGame.Control/Draw2DReport.md) | record | Result of `draw2d`: what the 2D happy path drew in the last frame and where its camera looks. |
 | [`EnvironmentLoadResult`](OneGame.Control/EnvironmentLoadResult.md) | record | Progress of an asynchronous environment load started with the `environment` operation's `load` or `sky` argument. |
 | [`EnvironmentResult`](OneGame.Control/EnvironmentResult.md) | record | Result of `environment`: the scene's distance fog and environment crossfade. |

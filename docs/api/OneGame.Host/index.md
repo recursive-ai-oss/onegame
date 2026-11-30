@@ -25,6 +25,7 @@ dotnet add package RecursiveAI.OneGame.Host
 | [`BrowserWebSocketConnection`](OneGame.Host/BrowserWebSocketConnection.md) | class | A client connection over the browser's WebSocket, behind the same interface as the native transports, so a web build subscribes to a server's scopes exactly like a desktop client does. |
 | [`CapturedFrame`](OneGame.Host/CapturedFrame.md) | record | A captured frame: RGBA8 pixels, top row first. |
 | [`ConnectOptions`](OneGame.Host/ConnectOptions.md) | record | Where a game connects instead of running its own world: a server address and how. |
+| [`DeviceLostInfo`](OneGame.Host/DeviceLostInfo.md) | record | What a game is told when its graphics device is lost (a driver reset, the GPU removed, the browser destroying the device). |
 | [`DisplayListRaster`](OneGame.Host/DisplayListRaster.md) | static class | A small CPU rasterizer for display lists: flat rectangles, borders and one bar per text line, with clips and group opacity. |
 | [`Draw2D`](OneGame.Host/Draw2D.md) | class | Immediate-mode 2D drawing for view code: call it every frame to say what to show, and the stage batches it onto the same [`Scene2D`](../OneGame.Render2D/OneGame.Render2D/Scene2D.md) and [`Renderer2D`](../OneGame.Render2D/OneGame.Render2D/Renderer2D.md) a hand-built stage would use. |
 | [`DriftInfo`](OneGame.Host/DriftInfo.md) | record | One drift report: a replica whose state differed from the server's at the same tick. |

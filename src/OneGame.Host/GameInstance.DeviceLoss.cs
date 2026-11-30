@@ -69,21 +69,26 @@ public sealed partial class GameInstance
 
     /// <summary>
     /// Makes the device behave as if the driver had reset: the same signal, exceptions and non-blocking cleanup as a real loss. For tests and
-    /// for rehearsing a game's recovery path. Returns false when the device layer cannot simulate a loss or there is no device.
+    /// for rehearsing a game's recovery path. Where the device layer has no such hook the engine alone behaves as if the device were lost (the
+    /// event fires and no further GPU call is made). Returns false when there is no device or the device is already lost.
     /// </summary>
     public bool SimulateDeviceLoss()
     {
-        if (_device is null || _loss is not null)
+        var device = _device ?? Options.Device;
+        if (device is null || _loss is not null)
         {
             return false;
         }
 
-        if (!DeviceLink.Simulate(_device))
+        if (DeviceLink.Simulate(device))
         {
-            return false;
+            PollDeviceLoss();
+        }
+        else
+        {
+            ReportDeviceLost(new GpuDeviceLostException("A device loss was simulated.", "SimulateDeviceLoss"));
         }
 
-        PollDeviceLoss();
         return true;
     }
 

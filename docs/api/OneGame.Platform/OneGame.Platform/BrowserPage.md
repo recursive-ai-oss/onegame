@@ -16,6 +16,7 @@ The page-level services a browser host needs around the platform backend: the an
 | Member | Description |
 | --- | --- |
 | [`Control(string)`](#m-control-string) | Called by the page's script (`exports.OneGame.Platform.BrowserPage.Control`). |
+| [`Reload()`](#m-reload) | Reloads the page: the frame loop stops and the browser starts the game again from its address. |
 | [`SetControlHandler(Func<string, Task<string?>>?)`](#m-setcontrolhandler-func-string-task-string) | Lets the page's script send one control message (an MCP JSON-RPC text) to the running game and wait for the answer: the page's `__control` function. |
 | [`StartFrames(Action<double>)`](#m-startframes-action-double) | Calls `frame` once per animation frame, with the time in milliseconds, until [`BrowserPage.StopFrames()`](BrowserPage.md#m-stopframes). |
 | [`StopFrames()`](#m-stopframes) | Stops the loop started by [`BrowserPage.StartFrames()`](BrowserPage.md#m-startframes-action-double). |
@@ -33,6 +34,14 @@ Called by the page's script (`exports.OneGame.Platform.BrowserPage.Control`).
 - `message` (`string`)
 
 **Returns:** [`Task`](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1)`<string>`
+
+### <a id="m-reload"></a>Reload()
+
+```csharp
+public static void Reload();
+```
+
+Reloads the page: the frame loop stops and the browser starts the game again from its address. After a lost graphics device this is the way to continue (save first; the game resumes from the save). Saves in IndexedDB survive a reload.
 
 ### <a id="m-setcontrolhandler-func-string-task-string"></a>SetControlHandler(Func&lt;string, Task&lt;string?&gt;&gt;?)
 

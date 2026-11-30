@@ -16,6 +16,7 @@ Process exit codes shared by games and the `onegame` command.
 | Member | Description |
 | --- | --- |
 | [`BuildFailed`](#m-buildfailed) | The build failed, so nothing was run. |
+| [`DeviceLost`](#m-devicelost) | The graphics device was lost (a driver reset, the GPU removed) before the run ended. |
 | [`Failed`](#m-failed) | The run completed but a check failed (a scenario expectation, a replay mismatch, a test). |
 | [`NoDevTools`](#m-nodevtools) | The requested feature exists only in development builds and this build has none of it. |
 | [`Ok`](#m-ok) | Success: the run completed and every check passed. |
@@ -29,6 +30,16 @@ public const int BuildFailed = 3;
 ```
 
 The build failed, so nothing was run.
+
+**Type:** `int`
+
+### <a id="m-devicelost"></a>DeviceLost
+
+```csharp
+public const int DeviceLost = 6;
+```
+
+The graphics device was lost (a driver reset, the GPU removed) before the run ended. The game was told through [`GameInstance.DeviceLost`](GameInstance.md#m-devicelost) and had the chance to save; see `docs/device-loss.md`.
 
 **Type:** `int`
 

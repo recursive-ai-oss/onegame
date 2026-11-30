@@ -206,6 +206,8 @@ Every public type in every package, in alphabetical order.
 | [`DeterminismException`](OneGame.Testing/OneGame.Testing/DeterminismException.md) | class | `OneGame.Testing` | [OneGame.Testing](OneGame.Testing/index.md) | A determinism check found two runs that should be identical and are not. |
 | [`DeterminismReport`](OneGame.Testing/OneGame.Testing/DeterminismReport.md) | record | `OneGame.Testing` | [OneGame.Testing](OneGame.Testing/index.md) | The outcome of a determinism check. |
 | [`Dev`](OneGame.Live/OneGame.Live/Dev.md) | static class | `OneGame.Live` | [OneGame.Live](OneGame.Live/index.md) | Turns on the development tools of a game. |
+| [`DeviceLossResult`](OneGame.Control/OneGame.Control/DeviceLossResult.md) | record | `OneGame.Control` | [OneGame.Control](OneGame.Control/index.md) | Result of `device_lose`. |
+| [`DeviceLostInfo`](OneGame.Host/OneGame.Host/DeviceLostInfo.md) | record | `OneGame.Host` | [OneGame.Host](OneGame.Host/index.md) | What a game is told when its graphics device is lost (a driver reset, the GPU removed, the browser destroying the device). |
 | [`DialogView`](OneGame.UI.Kit/OneGame.UI.Kit/DialogView.md) | class | `OneGame.UI.Kit` | [OneGame.UI.Kit](OneGame.UI.Kit/index.md) | A modal dialog (kind `Dialog`, role `dialog`): a full-screen scrim over everything with a panel in the middle. |
 | [`DifferenceChange`](OneGame.Sync/OneGame.Sync/DifferenceChange.md) | enum | `OneGame.Sync` | [OneGame.Sync](OneGame.Sync/index.md) | How a part of the state differs between two digests. |
 | [`DigestEntry`](OneGame.Sync/OneGame.Sync/DigestEntry.md) | struct | `OneGame.Sync` | [OneGame.Sync](OneGame.Sync/index.md) | One line of a [`StateDigest`](OneGame.Sync/OneGame.Sync/StateDigest.md). |

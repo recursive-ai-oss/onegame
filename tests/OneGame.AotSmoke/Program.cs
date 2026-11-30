@@ -359,6 +359,35 @@ if (OneGame.Platform.Haptics.GetLog().Count != 2 || OneGame.Platform.Haptics.Get
 
 Console.WriteLine("haptics: two requests recorded, none delivered on desktop");
 
+// A lost graphics device reaches the game once; GPU operations then answer device_lost and info reports it.
+using (var lossGame = OneGame.Host.GameInstance.Create(new SmokeGame(), new OneGame.Host.GameOptions { Headless = true, Width = 320, Height = 200, Gpu = OneGame.Host.GpuMode.Off }))
+{
+    var lossEvents = 0;
+    lossGame.DeviceLost += info => lossEvents += info.Backend.Length > 0 ? 1 : 0;
+    var lossSurface = new OneGame.Control.ControlSurface(lossGame);
+    lossGame.ReportDeviceLost(new RecursiveAI.OneGpu.GpuDeviceLostException("reset", "vkQueueSubmit2"));
+    lossGame.ReportDeviceLost(new RecursiveAI.OneGpu.GpuDeviceLostException("reset again"));
+    lossGame.Step(3);
+    string lossCode;
+    try
+    {
+        lossSurface.Call("capture_frame", "{}");
+        lossCode = "none";
+    }
+    catch (OneGame.Control.ControlException ex)
+    {
+        lossCode = ex.Code;
+    }
+
+    if (lossEvents != 1 || !lossGame.IsDeviceLost || lossGame.DeviceLoss?.Operation != "vkQueueSubmit2" || lossCode != "device_lost" || !lossSurface.Call("info").Contains("\"deviceLost\"", StringComparison.Ordinal) || OneGame.Host.ExitCodes.DeviceLost != 6)
+    {
+        Console.Error.WriteLine($"device loss: events {lossEvents}, code {lossCode}");
+        return 1;
+    }
+}
+
+Console.WriteLine("device loss: one event, device_lost from GPU operations, reported by info");
+
 
 // Text and vector art: shape a string with the real measurer, rasterize one glyph and one SVG into atlas pages.
 var fonts = new FontLibrary();

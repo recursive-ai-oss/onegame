@@ -21,3 +21,4 @@ Why a presented frame could not be captured.
 | <a id="m-windownotdrawn"></a>`WindowNotDrawn` | `3` | The window system has stopped drawing the window (covered or hidden); drawing waits so the sim and network keep running. |
 | <a id="m-nobackbuffer"></a>`NoBackbuffer` | `4` | The swapchain gave no free image within its acquire timeout. |
 | <a id="m-surfacelost"></a>`SurfaceLost` | `5` | The window system took the surface; a new swapchain is made on the next frame. |
+| <a id="m-devicelost"></a>`DeviceLost` | `6` | The graphics device was lost; nothing can be drawn any more. See [`GameInstance.DeviceLost`](GameInstance.md#m-devicelost). |

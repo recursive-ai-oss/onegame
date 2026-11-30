@@ -48,4 +48,49 @@ public sealed class DeviceLossWindowedTests : IClassFixture<XvfbFixture>
         Assert.True(game.Frame < 600);
         Assert.True(game.IsDeviceLost);
     });
+
+    [Fact]
+    public void ADeviceLostInOneRunIsNotReusedAndTheNextRunOnTheSameHostDrawsAgain() => MainThread.Run(() =>
+    {
+        Assert.SkipUnless(_xvfb.Display is not null, "Xvfb is not installed");
+        Environment.SetEnvironmentVariable("ONEGPU_ADAPTER", "software");
+        Environment.SetEnvironmentVariable("ONEGPU_VALIDATION", "1");
+        using var host = new GameHost();
+        GameOptions Options() => new() { Width = 320, Height = 200, Gpu = GpuMode.Required, Backend = PlatformBackendKind.X11, DisplayName = _xvfb.Display, Host = host };
+        static void Draw(GameInstance g)
+        {
+            for (var i = 0; i < 300 && g.PresentedFrames < 3; i++)
+            {
+                g.Step();
+                Thread.Sleep(2);
+            }
+
+            Assert.True(g.PresentedFrames >= 3, $"only {g.PresentedFrames} frames were presented");
+        }
+
+        string? firstAdapter;
+        using (var first = GameInstance.Create(new WindowedGame(), Options()))
+        {
+            var events = new List<DeviceLostInfo>();
+            first.DeviceLost += events.Add;
+            Draw(first);
+            firstAdapter = first.AdapterName;
+            Assert.True(first.SimulateDeviceLoss());
+            var shown = first.PresentedFrames;
+            first.Step(30);
+            Assert.Equal(shown, first.PresentedFrames);
+            Assert.Single(events);
+        }
+
+        // The lost device went back to the host as lost and was dropped; the window stayed.
+        Assert.True(host.HasWindow);
+        Assert.False(host.HasDevice);
+
+        using var second = GameInstance.Create(new WindowedGame(), Options());
+        Draw(second);
+        Assert.False(second.IsDeviceLost);
+        Assert.Equal(firstAdapter, second.AdapterName);
+        Assert.Equal("WindowedGame", second.Capture(160, 100) is { Width: 160 } ? "WindowedGame" : "");
+        Assert.Empty(second.TakeGpuValidationMessages());
+    });
 }
