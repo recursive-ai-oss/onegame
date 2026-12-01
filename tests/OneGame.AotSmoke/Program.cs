@@ -359,6 +359,14 @@ if (OneGame.Platform.Haptics.GetLog().Count != 2 || OneGame.Platform.Haptics.Get
 
 Console.WriteLine("haptics: two requests recorded, none delivered on desktop");
 
+// The exit guard for a wedged teardown: its setting and the exit call are linked in (the call itself would end this program).
+Func<int, bool> terminate = OneGame.Platform.ProcessExit.Terminate;
+if (OneGame.Host.GameApp.DeviceLossExitGrace != TimeSpan.FromSeconds(5) || terminate is null)
+{
+    Console.Error.WriteLine("device loss exit: unexpected default grace");
+    return 1;
+}
+
 // A lost graphics device reaches the game once; GPU operations then answer device_lost and info reports it.
 using (var lossGame = OneGame.Host.GameInstance.Create(new SmokeGame(), new OneGame.Host.GameOptions { Headless = true, Width = 320, Height = 200, Gpu = OneGame.Host.GpuMode.Off }))
 {

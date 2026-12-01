@@ -247,7 +247,14 @@ public static class GameApp
             instance.LossExit = () => DeviceLossExit.Arm(output, error, DeviceLossExitGrace);
             if (extra.Length > 0)
             {
-                return DevTools!().Run(instance, parsed, output);
+                var devCode = DevTools!().Run(instance, parsed, output);
+                if (instance.DeviceLoss is not null)
+                {
+                    // Development runs meet the same drivers: a lost device ends the process the same bounded way.
+                    DeviceLossExit.Arm(output, error, DeviceLossExitGrace);
+                }
+
+                return devCode;
             }
 
             DevTools?.Invoke().Attach(instance);
