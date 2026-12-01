@@ -600,6 +600,22 @@ if (render3dProblem is not null)
 
 Console.WriteLine("render3d: skinned glTF model through the PBR passes, then shadow maps (cascaded and spot), ambient occlusion, an instance batch, toon outlines, light shafts and all four quality levels");
 
+// The device's own loss hook, on a second device so the first stays usable: the game is told once and says why.
+using (var doomed = GpuBackends.CreateDevice())
+using (var doomedGame = OneGame.Host.GameInstance.Create(new SmokeGame(), new OneGame.Host.GameOptions { Headless = true, Width = 64, Height = 64, Device = doomed }))
+{
+    var reasons = new List<string>();
+    doomedGame.DeviceLost += info => reasons.Add(info.Reason);
+    doomedGame.Capture(64, 64);
+    if (!doomedGame.SimulateDeviceLoss() || reasons.Count != 1)
+    {
+        Console.Error.WriteLine("device loss: the simulated loss was not reported once");
+        return 1;
+    }
+
+    Console.WriteLine("device loss: real device, " + reasons[0]);
+}
+
 return 0;
 
 static byte[] ReadResource(string name)

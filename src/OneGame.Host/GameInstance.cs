@@ -83,6 +83,14 @@ public sealed record GameOptions
     /// </summary>
     public GpuDevice? Device { get; init; }
 
+    /// <summary>
+    /// How long the graphics device may go without finishing any submitted work before it is declared lost (<c>NoProgress</c>), when the engine
+    /// creates the device. Null keeps the device layer's default (10 seconds); <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> turns the bound off.
+    /// The environment variable <c>ONEGPU_DEVICE_LOST_TIMEOUT</c> (seconds; 0 or inf for none) overrides it. A driver that reports the loss itself
+    /// (<c>VK_ERROR_DEVICE_LOST</c>) is found at once whatever this says. Has no effect on a device passed in <see cref="Device"/>. See <c>docs/device-loss.md</c>.
+    /// </summary>
+    public TimeSpan? DeviceLostTimeout { get; init; }
+
     /// <summary>The id of the canvas element a web page draws to. Only used in a browser.</summary>
     public string? CanvasId { get; init; }
 
@@ -1191,11 +1199,7 @@ public sealed partial class GameInstance : IDisposable
                 throw new GpuUnsupportedException(GpuBackends.UnavailableReason);
             }
 
-            _device = GpuBackends.CreateDevice(new GpuDeviceOptions
-            {
-                Validation = Environment.GetEnvironmentVariable("ONEGPU_VALIDATION") == "1",
-                ApplicationName = Definition.Name,
-            });
+            _device = GpuBackends.CreateDevice(DeviceLink.Options(Environment.GetEnvironmentVariable("ONEGPU_VALIDATION") == "1", Definition.Name, Options.DeviceLostTimeout));
             WatchDevice(_device);
             _host?.SetDevice(_device);
         }

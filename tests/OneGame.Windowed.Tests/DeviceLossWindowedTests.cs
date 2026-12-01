@@ -53,7 +53,8 @@ public sealed class DeviceLossWindowedTests : IClassFixture<XvfbFixture>
     public void ADeviceLostInOneRunIsNotReusedAndTheNextRunOnTheSameHostDrawsAgain() => MainThread.Run(() =>
     {
         Assert.SkipUnless(_xvfb.Display is not null, "Xvfb is not installed");
-        Environment.SetEnvironmentVariable("ONEGPU_ADAPTER", "software");
+        // The software adapter unless a run names another (ONEGAME_WINDOWED_ADAPTER=discrete runs this on the real GPU).
+        Environment.SetEnvironmentVariable("ONEGPU_ADAPTER", Environment.GetEnvironmentVariable("ONEGAME_WINDOWED_ADAPTER") is { Length: > 0 } chosen ? chosen : "software");
         Environment.SetEnvironmentVariable("ONEGPU_VALIDATION", "1");
         using var host = new GameHost();
         GameOptions Options() => new() { Width = 320, Height = 200, Gpu = GpuMode.Required, Backend = PlatformBackendKind.X11, DisplayName = _xvfb.Display, Host = host };
@@ -75,7 +76,15 @@ public sealed class DeviceLossWindowedTests : IClassFixture<XvfbFixture>
             first.DeviceLost += events.Add;
             Draw(first);
             firstAdapter = first.AdapterName;
+            if (Environment.GetEnvironmentVariable("ONEGAME_WINDOWED_ADAPTER") == "discrete")
+            {
+                Assert.DoesNotContain("llvmpipe", firstAdapter);
+                TestContext.Current.SendDiagnosticMessage("adapter: " + firstAdapter);
+            }
             Assert.True(first.SimulateDeviceLoss());
+#if ONEGPU_LOST_API
+            Assert.Equal("Simulated", events[0].Reason);
+#endif
             var shown = first.PresentedFrames;
             first.Step(30);
             Assert.Equal(shown, first.PresentedFrames);

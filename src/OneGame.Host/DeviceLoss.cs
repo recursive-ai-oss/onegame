@@ -30,6 +30,14 @@ internal static class DeviceLink
         "Unknown";
 #endif
 
+    /// <summary>The device options for a game; a null timeout keeps the device layer's default no-progress bound.</summary>
+    public static GpuDeviceOptions Options(bool validation, string applicationName, TimeSpan? lostTimeout) =>
+#if ONEGPU_LOST_API
+        new() { Validation = validation, ApplicationName = applicationName, LostTimeout = lostTimeout };
+#else
+        new() { Validation = validation, ApplicationName = applicationName };
+#endif
+
     /// <summary>The exception the device recorded for its loss, if it has one.</summary>
     public static GpuDeviceLostException? ErrorOf(GpuDevice device) =>
 #if ONEGPU_LOST_API

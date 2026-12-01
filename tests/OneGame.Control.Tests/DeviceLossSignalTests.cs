@@ -57,7 +57,9 @@ public class DeviceLossSignalTests
         game.DeviceLost += _ => raisedOn.Add(Environment.CurrentManagedThreadId);
         game.Capture(128, 96);
 
-        Task.Run(device.SimulateLoss).GetAwaiter().GetResult();
+        var other = new Thread(device.SimulateLoss);
+        other.Start();
+        other.Join();
         Assert.Empty(raisedOn);
         game.Step(1);
         Assert.Equal([Environment.CurrentManagedThreadId], raisedOn);

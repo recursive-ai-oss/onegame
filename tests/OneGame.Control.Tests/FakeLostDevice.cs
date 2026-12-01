@@ -19,55 +19,55 @@ internal sealed class FakeLostDevice : GpuDevice
 
     public override GpuCapabilities Capabilities => default;
 
-    private GpuDeviceLostException Lost([System.Runtime.CompilerServices.CallerMemberName] string call = "")
+    private GpuDeviceLostException Reset([System.Runtime.CompilerServices.CallerMemberName] string call = "")
     {
         Interlocked.Increment(ref _calls);
         return new GpuDeviceLostException("the driver reset the device", "fake_" + call);
     }
 
-    public override GpuCommandEncoder BeginCommands() => throw Lost();
+    public override GpuCommandEncoder BeginCommands() => throw Reset();
 
-    public override GpuBindGroup CreateBindGroup(GpuPipelineLayout layout, uint set, ReadOnlySpan<BindGroupEntry> entries) => throw Lost();
+    public override GpuBindGroup CreateBindGroup(GpuPipelineLayout layout, uint set, ReadOnlySpan<BindGroupEntry> entries) => throw Reset();
 
-    public override GpuBuffer CreateBuffer(in BufferDesc desc) => throw Lost();
+    public override GpuBuffer CreateBuffer(in BufferDesc desc) => throw Reset();
 
-    public override GpuComputePipeline CreateComputePipeline(ComputePipelineDesc desc) => throw Lost();
+    public override GpuComputePipeline CreateComputePipeline(ComputePipelineDesc desc) => throw Reset();
 
-    public override GpuGraphicsPipeline CreateGraphicsPipeline(GraphicsPipelineDesc desc) => throw Lost();
+    public override GpuGraphicsPipeline CreateGraphicsPipeline(GraphicsPipelineDesc desc) => throw Reset();
 
-    public override GpuPipelineLayout CreatePipelineLayout(ReadOnlySpan<ResourceBinding> bindings, in PushConstantRange push) => throw Lost();
+    public override GpuPipelineLayout CreatePipelineLayout(ReadOnlySpan<ResourceBinding> bindings, in PushConstantRange push) => throw Reset();
 
-    public override GpuPipelineLayout CreatePipelineLayout(ReadOnlySpan<ResourceBinding> bindings) => throw Lost();
+    public override GpuPipelineLayout CreatePipelineLayout(ReadOnlySpan<ResourceBinding> bindings) => throw Reset();
 
-    public override GpuSampler CreateSampler(in SamplerDesc desc) => throw Lost();
+    public override GpuSampler CreateSampler(in SamplerDesc desc) => throw Reset();
 
-    public override GpuShader CreateShader(ShaderStage stage, ReadOnlySpan<byte> code, string entryPoint) => throw Lost();
+    public override GpuShader CreateShader(ShaderStage stage, ReadOnlySpan<byte> code, string entryPoint) => throw Reset();
 
-    public override GpuSwapchain CreateSwapchain(in SurfaceSource surface, in SwapchainDesc desc) => throw Lost();
+    public override GpuSwapchain CreateSwapchain(in SurfaceSource surface, in SwapchainDesc desc) => throw Reset();
 
-    public override GpuTexture CreateTexture(in TextureDesc desc) => throw Lost();
+    public override GpuTexture CreateTexture(in TextureDesc desc) => throw Reset();
 
-    public override GpuTimestampSet CreateTimestampSet(uint count) => throw Lost();
+    public override GpuTimestampSet CreateTimestampSet(uint count) => throw Reset();
 
     public override void Dispose()
     {
     }
 
-    public override void ReadBuffer(GpuBuffer buffer, ulong offset, Span<byte> destination) => throw Lost();
+    public override void ReadBuffer(GpuBuffer buffer, ulong offset, Span<byte> destination) => throw Reset();
 
-    public override void ReadTexture(GpuTexture texture, uint mipLevel, uint layer, Span<byte> destination) => throw Lost();
+    public override void ReadTexture(GpuTexture texture, uint mipLevel, uint layer, Span<byte> destination) => throw Reset();
 
-    public override void Submit(GpuCommandEncoder commands) => throw Lost();
+    public override void Submit(GpuCommandEncoder commands) => throw Reset();
 
     public override string[] TakeValidationMessages() => [];
 
-    public override bool TryReadTimestamps(GpuTimestampSet set, uint first, Span<ulong> destination) => throw Lost();
+    public override bool TryReadTimestamps(GpuTimestampSet set, uint first, Span<ulong> destination) => throw Reset();
 
-    public override void WaitIdle() => throw Lost();
+    public override void WaitIdle() => throw Reset();
 
-    public override void WriteBuffer(GpuBuffer buffer, ulong offset, ReadOnlySpan<byte> data) => throw Lost();
+    public override void WriteBuffer(GpuBuffer buffer, ulong offset, ReadOnlySpan<byte> data) => throw Reset();
 
-    public override void WriteTexture(GpuTexture texture, in TextureRegion region, ReadOnlySpan<byte> data) => throw Lost();
+    public override void WriteTexture(GpuTexture texture, in TextureRegion region, ReadOnlySpan<byte> data) => throw Reset();
 
-    public override void WriteTexture(GpuTexture texture, uint mipLevel, uint layer, ReadOnlySpan<byte> data) => throw Lost();
+    public override void WriteTexture(GpuTexture texture, uint mipLevel, uint layer, ReadOnlySpan<byte> data) => throw Reset();
 }

@@ -9,6 +9,21 @@ A driver can reset its GPU channel (Vulkan `VK_ERROR_DEVICE_LOST`), a GPU can be
 - After it, the instance makes **no further GPU calls**: no drawing, no present, no readback, no waiting for the GPU. `Capture`, `CapturePresented` and `DescribeRenderGraph` throw `GpuDeviceLostException` at once. The window, input, UI layout, simulation ticks, saves, settings, audio and every control operation that does not need the GPU keep working. A frame costs one volatile read for the check.
 - A device found lost is not lent to the next run: a `GameHost` drops it and its swapchain, and the next `GameInstance` on the host makes a new device.
 
+## How soon the event comes
+
+A driver that reports the loss (`VK_ERROR_DEVICE_LOST`, or the browser's `device.lost`) is found at once. Some resets report nothing: a driver can reset the GPU channel and leave the call waiting on a fence that never signals. The device layer therefore bounds its waits: a hardware device with **no submission completing for 10 seconds** is declared lost with reason `NoProgress`, so the event can come about 10 seconds after the last finished frame. Software adapters (lavapipe and other CPU devices) default to no bound, because a legitimately slow submission there can exceed 10 seconds; set a timeout explicitly to get `NoProgress` from one. These defaults are the device layer's; the engine does not change them. To change it:
+
+- in code: `new GameOptions { DeviceLostTimeout = TimeSpan.FromSeconds(3) }` (or `Timeout.InfiniteTimeSpan` for no bound); it applies to a device the engine creates, and a device passed in `GameOptions.Device` carries its own `GpuDeviceOptions.LostTimeout`;
+- from the environment: `ONEGPU_DEVICE_LOST_TIMEOUT=<seconds>` (`0` or `inf` for no bound), which wins over the option.
+
+Keep it above the longest single GPU job the game submits (a very heavy frame or compute dispatch must not look like a hang).
+
+### Limits
+
+- A hang inside the driver's `vkQueuePresentKHR` cannot be bounded from outside; only the results the driver returns (device or surface lost) are caught.
+- Metal has no no-progress timer: a loss there comes from a command-buffer error the system reports. `SimulateDeviceLoss()` works on every backend.
+- A browser's GPU process crash surfaces as a device loss with reason `Reported` and the browser's own text, for example `A valid external Instance reference no longer exists`. Destroying the device (`GPUDevice.destroy()`) is reason `Destroyed`.
+
 ## Without a handler
 
 A game that does not subscribe to `DeviceLost` is closed rather than left spinning: the instance asks to quit, and `GameApp.Run` returns **`ExitCodes.DeviceLost` (6)** with `error: The graphics device was lost (...)` on stderr (or `{"ok":false,"error":{"code":"device_lost",...}}` with `--json`). A game that handles the event and then ends the run also gets code 6 from `GameApp.Run`, so a script can tell a lost device from a normal exit; a handler that keeps the game running leaves the exit code to however the run ends. In a browser, with no handler the frame loop stops and the console says so.
