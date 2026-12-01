@@ -10,6 +10,9 @@ public sealed partial class GameInstance
 {
     private DeviceLostInfo? _loss;
     private bool _lossUnhandled;
+
+    // Set by GameApp.Run: called when the loss has no handler, so the process end is guaranteed even if this thread wedges later.
+    internal Action? LossExit { get; set; }
     private volatile GpuDeviceLostException? _lostSignal;
     private IDisposable? _lostWatch;
 
@@ -63,6 +66,7 @@ public sealed partial class GameInstance
         {
             // Nobody handles it: leave cleanly rather than draw nothing forever. GameApp.Run reports the message and the exit code.
             _lossUnhandled = true;
+            LossExit?.Invoke();
             Platform.RequestQuit();
         }
     }

@@ -158,6 +158,15 @@ public static class GameApp
     private static bool? _reuseWindow;
 
     /// <summary>
+    /// How long a run that ended in a lost graphics device may take to finish before <see cref="Run(GameDefinition, string[])"/> ends the process itself with
+    /// <see cref="ExitCodes.DeviceLost"/> (default 5 seconds). A driver whose device was lost can block the thread that closes the window or device, and the
+    /// process would otherwise stay alive; after a bounded flush of what the run printed, the operating system's exit call ends it. The clock starts when the
+    /// run ends in a loss, or at once when the game has no <see cref="GameInstance.DeviceLost"/> handler. <see cref="Timeout.InfiniteTimeSpan"/> turns it off
+    /// (a test host that must survive the call, or a program that starts another run in the same process). See <c>docs/device-loss.md</c>.
+    /// </summary>
+    public static TimeSpan DeviceLossExitGrace { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
     /// Runs a game. Options: <c>--headless</c>, <c>--frames N</c> (stop after N frames), <c>--size 1280x720</c>, <c>--scale 1.5</c>
     /// (headless UI scale), <c>--seed N</c>, <c>--gpu auto|off|required</c>, <c>--backend wayland|x11|cocoa</c> and <c>--display NAME</c> (which window system and display
     /// a windowed run opens on; the environment decides without them), <c>--present vsync|lowlatency|immediate</c>, <c>--json</c> (print one result object),
@@ -235,6 +244,7 @@ public static class GameApp
         try
         {
             using var instance = GameInstance.Create(game, options);
+            instance.LossExit = () => DeviceLossExit.Arm(output, error, DeviceLossExitGrace);
             if (extra.Length > 0)
             {
                 return DevTools!().Run(instance, parsed, output);
@@ -267,6 +277,8 @@ public static class GameApp
 
             if (instance.DeviceLoss is { } loss)
             {
+                // The teardown that follows is what a lost driver can wedge: the exit is armed before it starts.
+                DeviceLossExit.Arm(output, error, DeviceLossExitGrace);
                 // The game had its chance to save in its DeviceLost handler; the run ends with its own code so scripts can tell it from a crash.
                 return Fail(json, output, error, ExitCodes.DeviceLost, "device_lost", loss.Message + (instance.DeviceLossUnhandled ? " The game has no DeviceLost handler, so it closed." : ""));
             }

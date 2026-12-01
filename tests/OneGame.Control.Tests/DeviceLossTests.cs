@@ -169,6 +169,8 @@ public class DeviceLossTests
     {
         var output = new StringWriter();
         var error = new StringWriter();
+        // The run would end this test process after its grace; the tests only check the return value.
+        GameApp.DeviceLossExitGrace = Timeout.InfiniteTimeSpan;
         var code = GameApp.Run(new LossGame { ThrowInFrame = true }, ["--headless", "--frames", "5"], output, error);
         Assert.Equal(ExitCodes.DeviceLost, code);
         Assert.Equal(6, ExitCodes.DeviceLost);
@@ -180,6 +182,8 @@ public class DeviceLossTests
     public void TheJsonRunResultCarriesTheDeviceLostCode()
     {
         var output = new StringWriter();
+        // The run would end this test process after its grace; the tests only check the return value.
+        GameApp.DeviceLossExitGrace = Timeout.InfiniteTimeSpan;
         var code = GameApp.Run(new LossGame { ThrowInFrame = true }, ["--headless", "--frames", "5", "--json"], output, new StringWriter());
         Assert.Equal(ExitCodes.DeviceLost, code);
         Assert.Equal("device_lost", JsonDocument.Parse(output.ToString()).RootElement.GetProperty("error").GetProperty("code").GetString());
