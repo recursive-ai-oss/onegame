@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- One version for every RecursiveAI.OneGpu package. A pre-release or local build overrides it: -p:OneGpuVersion=... -->
-    <OneGpuVersion Condition="'$(OneGpuVersion)' == ''">1.0.0</OneGpuVersion>
+    <OneGpuVersion Condition="'$(OneGpuVersion)' == ''">1.1.0</OneGpuVersion>
   </PropertyGroup>
   <ItemGroup>
     <!-- Build-time only: the source generator project. Never flows to a consumer (PrivateAssets="all"). -->

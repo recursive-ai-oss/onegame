@@ -970,7 +970,7 @@ Writes the current world as a save file (header, hashes, snapshot).
 public bool SimulateDeviceLoss();
 ```
 
-Makes the device behave as if the driver had reset: the same signal, exceptions and non-blocking cleanup as a real loss. For tests and for rehearsing a game's recovery path. Where the device layer has no such hook the engine alone behaves as if the device were lost (the event fires and no further GPU call is made). Returns false when there is no device or the device is already lost.
+Makes the device behave as if the driver had reset: the same signal, exceptions and non-blocking cleanup as a real loss. For tests and for rehearsing a game's recovery path. Returns false when there is no device or the device is already lost.
 
 **Returns:** `bool`
 

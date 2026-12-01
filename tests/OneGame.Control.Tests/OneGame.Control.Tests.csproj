@@ -1,10 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <!-- Tests of the device's own loss signal need OneGpu 1.1 (see the same switch in OneGame.Host). -->
-    <DefineConstants Condition="'$(OneGpuVersion)' != '1.0.0'">$(DefineConstants);ONEGPU_LOST_API</DefineConstants>
-  </PropertyGroup>
-
   <ItemGroup>
     <ProjectReference Include="../../src/OneGame.Control/OneGame.Control.csproj" />
     <ProjectReference Include="../../src/OneGame.Audio/OneGame.Audio.csproj" />

@@ -82,9 +82,7 @@ public sealed class DeviceLossWindowedTests : IClassFixture<XvfbFixture>
                 TestContext.Current.SendDiagnosticMessage("adapter: " + firstAdapter);
             }
             Assert.True(first.SimulateDeviceLoss());
-#if ONEGPU_LOST_API
             Assert.Equal("Simulated", events[0].Reason);
-#endif
             var shown = first.PresentedFrames;
             first.Step(30);
             Assert.Equal(shown, first.PresentedFrames);

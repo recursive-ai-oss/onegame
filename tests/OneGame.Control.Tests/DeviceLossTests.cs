@@ -152,23 +152,6 @@ public class DeviceLossTests
         Assert.Single(events);
     }
 
-#if !ONEGPU_LOST_API
-    [Fact]
-    public void TheDeviceLoseOperationRehearsesALossWhereTheDeviceHasNoHook()
-    {
-        var (game, device, events) = Start();
-        using var _ = game;
-        var surface = new ControlSurface(game);
-        var answer = JsonDocument.Parse(surface.Call("device_lose")).RootElement;
-        Assert.True(answer.GetProperty("simulated").GetBoolean());
-        Assert.Equal("SimulateDeviceLoss", answer.GetProperty("deviceLost").GetProperty("operation").GetString());
-        Assert.Single(events);
-        Assert.False(JsonDocument.Parse(surface.Call("device_lose")).RootElement.GetProperty("simulated").GetBoolean());
-        Assert.Equal("device_lost", Assert.Throws<ControlException>(() => surface.Call("capture_frame", "{}")).Code);
-        Assert.Equal(0, device.Calls);
-    }
-#endif
-
     [Fact]
     public void AnUnhandledLossAsksTheGameToQuitAndTheMessageIsKept()
     {

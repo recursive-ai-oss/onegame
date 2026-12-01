@@ -1,4 +1,3 @@
-#if ONEGPU_LOST_API
 using OneGame.Core;
 using OneGame.Host;
 using OneGame.UI;
@@ -80,4 +79,3 @@ public class DeviceLossSignalTests
         Assert.Equal("Simulated", events[0].Reason);
     }
 }
-#endif
