@@ -63,6 +63,7 @@ dotnet add package RecursiveAI.OneGame.Platform
 | [`PlatformOptions`](OneGame.Platform/PlatformOptions.md) | record | Options for [`PlatformApp.Create()`](OneGame.Platform/PlatformApp.md#m-create-platformoptions). |
 | [`PointerEdge`](OneGame.Platform/PointerEdge.md) | struct | One pointer event in the order it happened, with the position it happened at. |
 | [`PointerEdgeKind`](OneGame.Platform/PointerEdgeKind.md) | enum | What a [`PointerEdge`](OneGame.Platform/PointerEdge.md) reports. |
+| [`ProcessExit`](OneGame.Platform/ProcessExit.md) | static class | Ends the process at once, without running managed shutdown, finalizers or native library teardown. |
 | [`RebindRequest`](OneGame.Platform/RebindRequest.md) | record | A rebinding waiting for the player's next input. |
 | [`RebindResult`](OneGame.Platform/RebindResult.md) | record | The outcome of a rebinding capture. |
 | [`RunningOn`](OneGame.Platform/RunningOn.md) | static class | Which kind of system the game is running on. |

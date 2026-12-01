@@ -26,6 +26,7 @@ internal static class Program
 | Member | Description |
 | --- | --- |
 | [`DevTools`](#m-devtools) | Set by development builds before [`GameApp.Run()`](GameApp.md#m-run-gamedefinition-string) so the extra options work. |
+| [`DeviceLossExitGrace`](#m-devicelossexitgrace) | How long a run that ended in a lost graphics device may take to finish before [`GameApp.Run()`](GameApp.md#m-run-gamedefinition-string) ends the process itself with [`ExitCodes.DeviceLost`](ExitCodes.md#m-devicelost) (default 5 seconds). |
 | [`ReuseWindow`](#m-reusewindow) | True keeps the window, graphics device and swapchain of a windowed run alive after [`GameApp.Run()`](GameApp.md#m-run-gamedefinition-string) returns, so a later call in the same process starts drawing at once; they close when the process exits or at [`GameHost.Release()`](GameHost.md#m-release). |
 
 ### <a id="m-devtools"></a>DevTools
@@ -37,6 +38,16 @@ public static Func<IDevTools>? DevTools { get; set; }
 Set by development builds before [`GameApp.Run()`](GameApp.md#m-run-gamedefinition-string) so the extra options work. A release build leaves it null, and those options then fail with [`ExitCodes.NoDevTools`](ExitCodes.md#m-nodevtools).
 
 **Type:** [`Func`](https://learn.microsoft.com/dotnet/api/system.func-1)&lt;[`IDevTools`](IDevTools.md)&gt;?
+
+### <a id="m-devicelossexitgrace"></a>DeviceLossExitGrace
+
+```csharp
+public static TimeSpan DeviceLossExitGrace { get; set; }
+```
+
+How long a run that ended in a lost graphics device may take to finish before [`GameApp.Run()`](GameApp.md#m-run-gamedefinition-string) ends the process itself with [`ExitCodes.DeviceLost`](ExitCodes.md#m-devicelost) (default 5 seconds). A driver whose device was lost can block the thread that closes the window or device, and the process would otherwise stay alive; after a bounded flush of what the run printed, the operating system's exit call ends it. The clock starts when the run ends in a loss, or at once when the game has no [`GameInstance.DeviceLost`](GameInstance.md#m-devicelost) handler. [`Timeout.InfiniteTimeSpan`](https://learn.microsoft.com/dotnet/api/system.threading.timeout) turns it off (a test host that must survive the call, or a program that starts another run in the same process). See `docs/device-loss.md`.
+
+**Type:** [`TimeSpan`](https://learn.microsoft.com/dotnet/api/system.timespan)
 
 ### <a id="m-reusewindow"></a>ReuseWindow
 
