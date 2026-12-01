@@ -56,6 +56,7 @@ Simulation ticks per second of a realtime run.
 | [`Cluster`](#m-cluster) | The single-player cluster: one authority node holding [`GameInstance.World`](GameInstance.md#m-world) and one local replica of it. |
 | [`CurrentScreen`](#m-currentscreen) | The name of the screen that is open. |
 | [`Definition`](#m-definition) | The game's definition. |
+| [`DeviceLoss`](#m-deviceloss) | What was lost and why; null while the device is fine. |
 | [`DriftReports`](#m-driftreports) | Drift reports filed so far by the local replica; empty while replica and authority agree. |
 | [`FixtureNames`](#m-fixturenames) | Names of the declared fixtures. |
 | [`Fonts`](#m-fonts) | The game's fonts, as [`GameDefinition.DefineFonts()`](GameDefinition.md#m-definefonts-fontlibrary) filled them. |
@@ -65,6 +66,7 @@ Simulation ticks per second of a realtime run.
 | [`HostPaused`](#m-hostpaused) | True while a harness holds a hosted page still: frames still draw, but the simulation does not advance. |
 | [`HotShaders`](#m-hotshaders) | The shaders the game's render stage registered for hot reload. |
 | [`InputFilter`](#m-inputfilter) | Sees every platform event before the game does; returning true consumes it. |
+| [`IsDeviceLost`](#m-isdevicelost) | True once the graphics device has been lost (and [`GameInstance.DeviceLost`](GameInstance.md#m-devicelost) has been raised). |
 | [`Options`](#m-options) | The options the instance was created with. |
 | [`Pages`](#m-pages) | OneRender pages shown as screens (builder trees or HTML and CSS), drawn over the 2D pass and the `OneGame.UI` tree. |
 | [`Platform`](#m-platform) | The platform app (window, events, injection). |
@@ -183,6 +185,16 @@ The game's definition.
 
 **Type:** [`GameDefinition`](GameDefinition.md)
 
+### <a id="m-deviceloss"></a>DeviceLoss
+
+```csharp
+public DeviceLostInfo? DeviceLoss { get; }
+```
+
+What was lost and why; null while the device is fine. Reading it picks up a loss the device signalled from another thread, so call it on the game's thread.
+
+**Type:** [`DeviceLostInfo`](DeviceLostInfo.md)?
+
 ### <a id="m-driftreports"></a>DriftReports
 
 ```csharp
@@ -272,6 +284,16 @@ public PlatformEventFilter? InputFilter { get; set; }
 Sees every platform event before the game does; returning true consumes it. Development tools use it for their own keys, so a toggle never reaches the game. Null in a release build.
 
 **Type:** [`PlatformEventFilter`](PlatformEventFilter.md)?
+
+### <a id="m-isdevicelost"></a>IsDeviceLost
+
+```csharp
+public bool IsDeviceLost { get; }
+```
+
+True once the graphics device has been lost (and [`GameInstance.DeviceLost`](GameInstance.md#m-devicelost) has been raised).
+
+**Type:** `bool`
 
 ### <a id="m-options"></a>Options
 
@@ -515,9 +537,20 @@ The authority world: the state the simulation runs on. Read it through this prop
 
 | Member | Description |
 | --- | --- |
+| [`DeviceLost`](#m-devicelost) | Raised once, on the game's thread, when the graphics device is lost, whichever call met the loss first (drawing, presenting, a capture, creating a resource, an environment load) or the device's own signal. |
 | [`TickCompleted`](#m-tickcompleted) | Raised after every simulation tick with the world that ran it. |
 | [`WorldEdited`](#m-worldedited) | Raised after [`GameInstance.EditWorld()`](GameInstance.md#m-editworld-func-bool) changed the world outside the simulation. |
 | [`WorldReplaced`](#m-worldreplaced) | Raised after the world is replaced by a reset, a fixture or a snapshot load. |
+
+### <a id="m-devicelost"></a>DeviceLost
+
+```csharp
+public event Action<DeviceLostInfo>? DeviceLost;
+```
+
+Raised once, on the game's thread, when the graphics device is lost, whichever call met the loss first (drawing, presenting, a capture, creating a resource, an environment load) or the device's own signal. Save the game here, then leave or restart: the engine does not rebuild the device. After the loss the instance makes no more GPU calls, and everything else keeps running. With no handler the instance prints a message and asks to quit, and [`GameApp.Run()`](GameApp.md#m-run-gamedefinition-string) returns [`ExitCodes.DeviceLost`](ExitCodes.md#m-devicelost). See `docs/device-loss.md`.
+
+**Type:** [`Action`](https://learn.microsoft.com/dotnet/api/system.action-1)&lt;[`DeviceLostInfo`](DeviceLostInfo.md)&gt;?
 
 ### <a id="m-tickcompleted"></a>TickCompleted
 
@@ -573,11 +606,13 @@ Raised after the world is replaced by a reset, a fixture or a snapshot load. Rec
 | [`RefreshScreens()`](#m-refreshscreens) | Declares the screens again from the game's current code and rebuilds the open screen, so an edit to [`GameDefinition.DefineScreens()`](GameDefinition.md#m-definescreens-screenset) shows on the next frame. |
 | [`Replay(SessionRecording)`](#m-replay-sessionrecording) | Replays every segment of a session, each on a fresh world, and stops at the first divergence. |
 | [`Replay(Recording, Action<World>?)`](#m-replay-recording-action-world) | Replays a recording on a fresh world built like the game's and compares the hashes. |
+| [`ReportDeviceLost(GpuDeviceLostException)`](#m-reportdevicelost-gpudevicelostexception) | Tells the instance that a GPU call of the game's own threw `GpuDeviceLostException`, so the loss reaches [`GameInstance.DeviceLost`](GameInstance.md#m-devicelost) even when the engine's own calls never met it. |
 | [`Reset(ulong?)`](#m-reset-ulong) | Starts a new game: a fresh world filled by [`GameDefinition.Setup()`](GameDefinition.md#m-setup-world), optionally with a different seed. |
 | [`Resize(int, int)`](#m-resize-int-int) | Resizes the window (or the virtual window of a headless run) and lets the UI lay out at the new size. |
 | [`RunHostedFrame(bool)`](#m-runhostedframe-bool) | Runs one frame of a realtime run for a host that owns the loop (a browser's animation-frame callback): the ticks the clock owes since the last call, then drawing. |
 | [`RunRealtime(long, Action?)`](#m-runrealtime-long-action) | Runs in real time until the window closes or `maxFrames` frames have run (0 = no limit). |
 | [`SaveSnapshot()`](#m-savesnapshot) | Writes the current world as a save file (header, hashes, snapshot). |
+| [`SimulateDeviceLoss()`](#m-simulatedeviceloss) | Makes the device behave as if the driver had reset: the same signal, exceptions and non-blocking cleanup as a real loss. |
 | [`StartRecording(RecordingOptions?)`](#m-startrecording-recordingoptions) | Starts recording the run from the current state. |
 | [`StartSessionRecording(RecordingOptions?)`](#m-startsessionrecording-recordingoptions) | Starts recording the session from the current state and keeps going across world replacements (resets, fixtures, loaded saves), so the result replays a run that starts new games. |
 | [`Step(int)`](#m-step-int) | Runs `frames` frames: input, one tick, UI update (and drawing when windowed). |
@@ -857,6 +892,18 @@ Replays a recording on a fresh world built like the game's and compares the hash
 
 **Returns:** [`ReplayResult`](../../OneGame.Sync/OneGame.Sync/ReplayResult.md)
 
+### <a id="m-reportdevicelost-gpudevicelostexception"></a>ReportDeviceLost(GpuDeviceLostException)
+
+```csharp
+public void ReportDeviceLost(GpuDeviceLostException error);
+```
+
+Tells the instance that a GPU call of the game's own threw `GpuDeviceLostException`, so the loss reaches [`GameInstance.DeviceLost`](GameInstance.md#m-devicelost) even when the engine's own calls never met it. Safe to call more than once; only the first raises the event. Call it on the game's thread.
+
+**Parameters**
+
+- `error` (`GpuDeviceLostException`): The exception the game caught.
+
 ### <a id="m-reset-ulong"></a>Reset(ulong?)
 
 ```csharp
@@ -916,6 +963,16 @@ public byte[] SaveSnapshot();
 Writes the current world as a save file (header, hashes, snapshot).
 
 **Returns:** `byte[]`
+
+### <a id="m-simulatedeviceloss"></a>SimulateDeviceLoss()
+
+```csharp
+public bool SimulateDeviceLoss();
+```
+
+Makes the device behave as if the driver had reset: the same signal, exceptions and non-blocking cleanup as a real loss. For tests and for rehearsing a game's recovery path. Returns false when there is no device or the device is already lost.
+
+**Returns:** `bool`
 
 ### <a id="m-startrecording-recordingoptions"></a>StartRecording(RecordingOptions?)
 

@@ -36,4 +36,10 @@ public static partial class BrowserPage
 
     /// <summary>Stops the loop started by <see cref="StartFrames"/>.</summary>
     public static void StopFrames() => PlatformJs.StopFrames();
+
+    /// <summary>
+    /// Reloads the page: the frame loop stops and the browser starts the game again from its address. After a lost graphics device this is the
+    /// way to continue (save first; the game resumes from the save). Saves in IndexedDB survive a reload.
+    /// </summary>
+    public static void Reload() => PlatformJs.ReloadPage();
 }

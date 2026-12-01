@@ -83,6 +83,14 @@ public sealed record GameOptions
     /// </summary>
     public GpuDevice? Device { get; init; }
 
+    /// <summary>
+    /// How long the graphics device may go without finishing any submitted work before it is declared lost (<c>NoProgress</c>), when the engine
+    /// creates the device. Null keeps the device layer's default (10 seconds); <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> turns the bound off.
+    /// The environment variable <c>ONEGPU_DEVICE_LOST_TIMEOUT</c> (seconds; 0 or inf for none) overrides it. A driver that reports the loss itself
+    /// (<c>VK_ERROR_DEVICE_LOST</c>) is found at once whatever this says. Has no effect on a device passed in <see cref="Device"/>. See <c>docs/device-loss.md</c>.
+    /// </summary>
+    public TimeSpan? DeviceLostTimeout { get; init; }
+
     /// <summary>The id of the canvas element a web page draws to. Only used in a browser.</summary>
     public string? CanvasId { get; init; }
 
@@ -198,10 +206,17 @@ public sealed partial class GameInstance : IDisposable
         {
             _host = host;
             (Platform, Window) = host.Acquire(options, definition.Name);
-            if (host.Device is not null && options.Gpu != GpuMode.Off)
+            if (host.Device is { } stale && DeviceLink.IsLost(stale))
+            {
+                // A device lost during an earlier run is not reused; this run makes a new one.
+                host.DiscardLostDevice();
+            }
+
+            if (host.Device is { } shared && options.Gpu != GpuMode.Off)
             {
                 _gpuTried = true;
-                _device = host.Device;
+                _device = shared;
+                WatchDevice(shared);
                 _swapchain = host.TakeSwapchain(out _swapchainSrgb, out _swapchainMode);
                 if (_swapchain is { } kept && (kept.Width != (uint)Math.Max(1, Window.Width) || kept.Height != (uint)Math.Max(1, Window.Height)))
                 {
@@ -775,9 +790,38 @@ public sealed partial class GameInstance : IDisposable
 
     private void DropSwapchain()
     {
-        _stage.ReleaseTargets(null);
-        _swapchain?.Dispose();
+        // After a loss the swapchain is released with the device; touching it would only wait on a GPU that is gone.
+        if (_loss is null)
+        {
+            try
+            {
+                _stage.ReleaseTargets(null);
+                _swapchain?.Dispose();
+            }
+            catch (GpuDeviceLostException ex)
+            {
+                ReportDeviceLost(ex);
+            }
+        }
+
         _swapchain = null;
+    }
+
+    private void ReleaseTargetsGuarded()
+    {
+        if (_loss is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            _stage.ReleaseTargets(null);
+        }
+        catch (GpuDeviceLostException ex)
+        {
+            ReportDeviceLost(ex);
+        }
     }
 
     /// <summary>
@@ -798,7 +842,7 @@ public sealed partial class GameInstance : IDisposable
     {
         ArgumentNullException.ThrowIfNull(passes);
         passes.Clear();
-        if (_device is null || _stage.Graph is not { Frame: > 0 } graph)
+        if (_device is null || _loss is not null || _stage.Graph is not { Frame: > 0 } graph)
         {
             return GpuTimingStatus.None;
         }
@@ -821,6 +865,7 @@ public sealed partial class GameInstance : IDisposable
     private void RunFrame(int ticks)
     {
         OneGame.Platform.Haptics.FrameClock = _frameClock ??= () => Frame;
+        PollDeviceLoss();
         var timed = Timings.Enabled;
         var started = timed ? Stopwatch.GetTimestamp() : 0;
         long simStart = 0, simEnd = 0, drawStart = 0;
@@ -832,7 +877,16 @@ public sealed partial class GameInstance : IDisposable
 
         Actions.KeyboardCaptured = Ui.TextInputArea is not null;
         Actions.Update(Platform.Input, Window.Width, Window.Height);
-        Definition.OnEachFrame(this);
+        try
+        {
+            Definition.OnEachFrame(this);
+        }
+        catch (GpuDeviceLostException ex)
+        {
+            // The game made a GPU call of its own in its frame hook.
+            ReportDeviceLost(ex);
+        }
+
         if (_stick.Tick(out var repeat))
         {
             Ui.Dispatch(repeat);
@@ -870,7 +924,15 @@ public sealed partial class GameInstance : IDisposable
 
         Frame++;
         AdvanceViewClock();
-        Assets.Update();
+        try
+        {
+            Assets.Update();
+        }
+        catch (GpuDeviceLostException ex)
+        {
+            ReportDeviceLost(ex);
+        }
+
         if (Options.Headless)
         {
             Ui.Update();
@@ -917,16 +979,39 @@ public sealed partial class GameInstance : IDisposable
         {
             case PlatformEventKind.WindowResized:
                 SyncViewport();
-                _stage.ReleaseTargets(null);
-                _swapchain?.Resize((uint)Math.Max(1, e.Width), (uint)Math.Max(1, e.Height));
+                if (_loss is null)
+                {
+                    try
+                    {
+                        _stage.ReleaseTargets(null);
+                        _swapchain?.Resize((uint)Math.Max(1, e.Width), (uint)Math.Max(1, e.Height));
+                    }
+                    catch (GpuDeviceLostException ex)
+                    {
+                        ReportDeviceLost(ex);
+                    }
+                }
+
                 return;
             case PlatformEventKind.WindowScaleChanged:
                 SyncViewport();
                 return;
             case PlatformEventKind.WindowCloseRequested:
                 // The surface goes before the window it was made on; nothing presents to a closed window afterwards.
-                _device?.WaitIdle();
-                DropSwapchain();
+                if (_loss is null)
+                {
+                    try
+                    {
+                        _device?.WaitIdle();
+                    }
+                    catch (GpuDeviceLostException ex)
+                    {
+                        ReportDeviceLost(ex);
+                    }
+
+                    DropSwapchain();
+                }
+
                 Window.Close();
                 return;
             case PlatformEventKind.SurfaceLost:
@@ -934,7 +1019,7 @@ public sealed partial class GameInstance : IDisposable
                 return;
             case PlatformEventKind.SurfaceCreated:
                 // The next draw makes a swapchain on the new surface.
-                _stage.ReleaseTargets(null);
+                ReleaseTargetsGuarded();
                 return;
             case PlatformEventKind.AppLifecycle:
                 Suspended = e.Lifecycle == AppLifecycleState.Paused;
@@ -946,7 +1031,7 @@ public sealed partial class GameInstance : IDisposable
 
                 if (e.Lifecycle == AppLifecycleState.LowMemory)
                 {
-                    _stage.ReleaseTargets(null);
+                    ReleaseTargetsGuarded();
                 }
 
                 Definition.OnInput(this, e);
@@ -1102,6 +1187,7 @@ public sealed partial class GameInstance : IDisposable
         if (Options.Device is { } given)
         {
             _device = given;
+            WatchDevice(given);
             return;
         }
 
@@ -1113,11 +1199,8 @@ public sealed partial class GameInstance : IDisposable
                 throw new GpuUnsupportedException(GpuBackends.UnavailableReason);
             }
 
-            _device = GpuBackends.CreateDevice(new GpuDeviceOptions
-            {
-                Validation = Environment.GetEnvironmentVariable("ONEGPU_VALIDATION") == "1",
-                ApplicationName = Definition.Name,
-            });
+            _device = GpuBackends.CreateDevice(DeviceLink.Options(Environment.GetEnvironmentVariable("ONEGPU_VALIDATION") == "1", Definition.Name, Options.DeviceLostTimeout));
+            WatchDevice(_device);
             _host?.SetDevice(_device);
         }
         catch (GpuException ex)
@@ -1196,9 +1279,29 @@ public sealed partial class GameInstance : IDisposable
 
     private void Present()
     {
-        EnsureDevice();
         var list = Ui.Frame();
         _presentSkip = PresentedCaptureFailure.None;
+        if (_loss is not null)
+        {
+            // Nothing is drawn after a loss; the UI above still updated, so the game stays usable.
+            _presentSkip = PresentedCaptureFailure.DeviceLost;
+            return;
+        }
+
+        try
+        {
+            PresentCore(list);
+        }
+        catch (GpuDeviceLostException ex)
+        {
+            _presentSkip = PresentedCaptureFailure.DeviceLost;
+            ReportDeviceLost(ex);
+        }
+    }
+
+    private void PresentCore(DisplayList list)
+    {
+        EnsureDevice();
         if (!Options.PresentFrames || _device is null || Window.IsClosed || Window.NativeHandle.Kind == NativeWindowKind.None)
         {
             _presentSkip = PresentedCaptureFailure.NoWindow;
@@ -1304,6 +1407,12 @@ public sealed partial class GameInstance : IDisposable
             return null;
         }
 
+        PollDeviceLoss();
+        if (_loss is not null)
+        {
+            throw LostError("A presented capture needs the graphics device");
+        }
+
         DrainInput();
         for (var attempt = 0; attempt < 3; attempt++)
         {
@@ -1315,7 +1424,20 @@ public sealed partial class GameInstance : IDisposable
             _grabNext = false;
             if (_grab is not null)
             {
-                return await _grab;
+                try
+                {
+                    return await _grab;
+                }
+                catch (GpuDeviceLostException ex)
+                {
+                    ReportDeviceLost(ex);
+                    throw;
+                }
+            }
+
+            if (_presentSkip == PresentedCaptureFailure.DeviceLost)
+            {
+                throw LostError("A presented capture needs the graphics device");
             }
 
             if (_presentSkip == PresentedCaptureFailure.NoWindow)
@@ -1357,6 +1479,12 @@ public sealed partial class GameInstance : IDisposable
             throw new ArgumentOutOfRangeException(nameof(width), "A capture size must be between 1 and 16384 pixels and the scale positive.");
         }
 
+        PollDeviceLoss();
+        if (_loss is not null)
+        {
+            throw LostError("A capture needs the graphics device");
+        }
+
         DrainInput();
         var pixels = new byte[checked(width * height * 4)];
         Ui.SetViewport(width, height, scale);
@@ -1383,6 +1511,11 @@ public sealed partial class GameInstance : IDisposable
             }
 
             return new CapturedFrame(width, height, pixels, renderer);
+        }
+        catch (GpuDeviceLostException ex)
+        {
+            ReportDeviceLost(ex);
+            throw;
         }
         finally
         {
@@ -1418,6 +1551,12 @@ public sealed partial class GameInstance : IDisposable
     /// </summary>
     public RenderGraphReport? DescribeRenderGraph()
     {
+        PollDeviceLoss();
+        if (_loss is not null)
+        {
+            throw LostError("The render graph needs the graphics device");
+        }
+
         if (_stage.Graph is not { Frame: > 0 })
         {
             Capture(Math.Max(Window.Width, 1), Math.Max(Window.Height, 1), UiScale);
@@ -1427,7 +1566,7 @@ public sealed partial class GameInstance : IDisposable
     }
 
     /// <summary>Validation messages the graphics layer collected since the last call; empty when validation is off or nothing was reported.</summary>
-    public string[] TakeGpuValidationMessages() => _device?.TakeValidationMessages() ?? [];
+    public string[] TakeGpuValidationMessages() => _loss is not null ? [] : _device?.TakeValidationMessages() ?? [];
 
     /// <inheritdoc />
     public void Dispose()
@@ -1438,22 +1577,39 @@ public sealed partial class GameInstance : IDisposable
         }
 
         _disposed = true;
+        PollDeviceLoss();
+        _lostWatch?.Dispose();
+        _lostWatch = null;
         _remote?.Close();
-        _device?.WaitIdle();
+        var lost = _loss is not null;
+        if (!lost)
+        {
+            try
+            {
+                _device?.WaitIdle();
+            }
+            catch (GpuDeviceLostException)
+            {
+                lost = true;
+            }
+        }
+
         if (_host is { } host)
         {
             // The window, device and swapchain go back to the host; only what belongs to this game is destroyed.
-            (_stage as IDisposable)?.Dispose();
-            Assets.Dispose();
+            DisposeGpuParts(lost);
             var kept = _swapchain;
             _swapchain = null;
-            host.Return(kept, _swapchainSrgb, _swapchainMode);
+            host.Return(kept, _swapchainSrgb, _swapchainMode, lost);
             return;
         }
 
-        _swapchain?.Dispose();
-        (_stage as IDisposable)?.Dispose();
-        Assets.Dispose();
+        if (!lost)
+        {
+            _swapchain?.Dispose();
+        }
+
+        DisposeGpuParts(lost);
         // The window system connection closes while the graphics driver is still loaded: the driver hooks display close on the
         // connection, and destroying the device's instance can unload it (the surface already went with the swapchain above).
         Platform.Dispose();
@@ -1461,6 +1617,18 @@ public sealed partial class GameInstance : IDisposable
         {
             _device?.Dispose();
         }
+    }
 
+    // A lost device frees what was made from it when it is disposed; the pieces still try, in case the loss was only reported late.
+    private void DisposeGpuParts(bool lost)
+    {
+        try
+        {
+            (_stage as IDisposable)?.Dispose();
+            Assets.Dispose();
+        }
+        catch (GpuDeviceLostException) when (lost)
+        {
+        }
     }
 }

@@ -15,6 +15,8 @@ public enum PresentedCaptureFailure
     NoBackbuffer,
     /// <summary>The window system took the surface; a new swapchain is made on the next frame.</summary>
     SurfaceLost,
+    /// <summary>The graphics device was lost; nothing can be drawn any more. See <see cref="GameInstance.DeviceLost"/>.</summary>
+    DeviceLost,
 }
 
 /// <summary>A presented capture was asked for from a game that has a window and a graphics device, but no frame could be drawn and read back.</summary>
@@ -35,6 +37,7 @@ public sealed class PresentedCaptureException : InvalidOperationException
         PresentedCaptureFailure.WindowNotDrawn => "No frame was presented: the window system has stopped drawing the window (covered or hidden). Show it, or capture without 'presented'.",
         PresentedCaptureFailure.NoBackbuffer => "No frame was presented: the swapchain gave no free image in time. The window system may not be releasing images; capture without 'presented' to render offscreen.",
         PresentedCaptureFailure.SurfaceLost => "No frame was presented: the window system took the surface. Try again after the next frame.",
+        PresentedCaptureFailure.DeviceLost => "No frame was presented: the graphics device was lost. Save and exit or reload; see docs/device-loss.md.",
         _ => "No frame was presented.",
     };
 }

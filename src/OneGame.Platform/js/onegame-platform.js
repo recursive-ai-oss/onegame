@@ -257,6 +257,9 @@ export function startFrames(callback) {
 }
 export function stopFrames() { running = false; }
 
+// Starts the page over: the way back from a lost graphics device, which a browser cannot rebuild inside a running page.
+export function reloadPage() { running = false; location.reload(); }
+
 // ---- WebSocket (binary messages), polled by the managed side ----
 const sockets = [];
 export function wsOpen(url) {

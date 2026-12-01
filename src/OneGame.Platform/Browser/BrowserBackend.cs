@@ -45,6 +45,9 @@ internal static partial class PlatformJs
 
     [JSImport("stopFrames", Module)]
     public static partial void StopFrames();
+
+    [JSImport("reloadPage", Module)]
+    public static partial void ReloadPage();
 }
 
 /// <summary>

@@ -102,6 +102,10 @@ Pass times: `device.CreateTimestampSet(n)`, then `encoder.BeginPassTiming(new Pa
 - Not built: compute-written mip chains in one texture (per-mip state), render-to-3D-slice, 8-bit depth formats, compressed formats, stencil state.
 
 
+## Device loss
+
+A lost device (driver reset, GPU removed, browser `GPUDevice.destroy()`) makes every call throw `GpuDeviceLostException` (`Operation`, `Reason`: `Unknown`, `Reported`, `NoProgress`, `Destroyed`, `Simulated`). `device.IsLost`, `device.LostError` and the `device.Lost` event (raised once, on whichever thread found the loss; a handler added later fires at once) report it. Waits are bounded: a device with no completed submission for `GpuDeviceOptions.LostTimeout` (default 10 s, `ONEGPU_DEVICE_LOST_TIMEOUT` seconds, `0` or `inf` for unbounded) is lost with `NoProgress`. `Dispose` after a loss never waits and never throws. The engine's side, the `GameInstance.DeviceLost` event and the control error, is in `../device-loss.md`; the engine does not recreate the device.
+
 ## Frames
 
 ```csharp

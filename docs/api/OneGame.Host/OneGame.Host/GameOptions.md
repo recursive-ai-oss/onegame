@@ -34,6 +34,7 @@ public GameOptions();
 | [`Connect`](#m-connect) | Connect to a server instead of running a world of its own. |
 | [`DataDirectory`](#m-datadirectory) | A folder for the game's saves and settings, overriding the default choice (the `--data` argument). |
 | [`Device`](#m-device) | A graphics device the host already made. |
+| [`DeviceLostTimeout`](#m-devicelosttimeout) | How long the graphics device may go without finishing any submitted work before it is declared lost (`NoProgress`), when the engine creates the device. |
 | [`DisplayName`](#m-displayname) | The display to open the window on: an X display name (`:1`) or a Wayland socket name. |
 | [`Gpu`](#m-gpu) | Graphics device policy: [`GpuMode.Auto`](GpuMode.md#m-auto) uses a device when one can be made, [`GpuMode.Off`](GpuMode.md#m-off) renders captures on the CPU, [`GpuMode.Required`](GpuMode.md#m-required) fails without a device. |
 | [`Headless`](#m-headless) | No window: events come only from injection and nothing is presented. |
@@ -107,6 +108,16 @@ public GpuDevice? Device { get; init; }
 A graphics device the host already made. A browser creates its device asynchronously, before the game starts, and hands it in here; the instance then uses it and leaves its disposal to the host.
 
 **Type:** `GpuDevice?`
+
+### <a id="m-devicelosttimeout"></a>DeviceLostTimeout
+
+```csharp
+public TimeSpan? DeviceLostTimeout { get; init; }
+```
+
+How long the graphics device may go without finishing any submitted work before it is declared lost (`NoProgress`), when the engine creates the device. Null keeps the device layer's default (10 seconds); [`Timeout.InfiniteTimeSpan`](https://learn.microsoft.com/dotnet/api/system.threading.timeout) turns the bound off. The environment variable `ONEGPU_DEVICE_LOST_TIMEOUT` (seconds; 0 or inf for none) overrides it. A driver that reports the loss itself (`VK_ERROR_DEVICE_LOST`) is found at once whatever this says. Has no effect on a device passed in [`GameOptions.Device`](GameOptions.md#m-device). See `docs/device-loss.md`.
+
+**Type:** [`TimeSpan`](https://learn.microsoft.com/dotnet/api/system.timespan)?
 
 ### <a id="m-displayname"></a>DisplayName
 

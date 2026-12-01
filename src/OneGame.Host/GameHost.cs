@@ -163,6 +163,29 @@ public sealed class GameHost : IDisposable
 
     internal void SetDevice(GpuDevice? device) => _device = device;
 
+    // A lost device is dropped with its swapchain, so the next instance on this host makes a new one. Nothing here waits on the GPU:
+    // disposing a lost device never blocks, and the surface goes before the window as in a normal teardown.
+    internal void DiscardLostDevice()
+    {
+        var device = _device;
+        var swapchain = _swapchain;
+        _device = null;
+        _swapchain = null;
+        DisposeQuietly(swapchain);
+        DisposeQuietly(device);
+    }
+
+    private static void DisposeQuietly(IDisposable? item)
+    {
+        try
+        {
+            item?.Dispose();
+        }
+        catch (GpuDeviceLostException)
+        {
+        }
+    }
+
     internal GpuSwapchain? TakeSwapchain(out bool srgb, out PresentMode mode)
     {
         srgb = _swapchainSrgb;
@@ -173,12 +196,17 @@ public sealed class GameHost : IDisposable
     }
 
     // The instance is done: it hands back its swapchain and the host becomes available. A window the player closed takes everything with it.
-    internal void Return(GpuSwapchain? swapchain, bool srgb, PresentMode mode)
+    internal void Return(GpuSwapchain? swapchain, bool srgb, PresentMode mode, bool deviceLost = false)
     {
         _swapchain = swapchain;
         _swapchainSrgb = srgb;
         _swapchainMode = mode;
         _inUse = false;
+        if (deviceLost)
+        {
+            DiscardLostDevice();
+        }
+
         if (_window is { IsClosed: true } || _disposed)
         {
             Tear();
@@ -202,10 +230,20 @@ public sealed class GameHost : IDisposable
         _platform = null;
         _window = null;
         _device = null;
-        device?.WaitIdle();
-        swapchain?.Dispose();
+        if (device is not null && !DeviceLink.IsLost(device))
+        {
+            try
+            {
+                device.WaitIdle();
+            }
+            catch (GpuDeviceLostException)
+            {
+            }
+        }
+
+        DisposeQuietly(swapchain);
         platform?.Dispose();
-        device?.Dispose();
+        DisposeQuietly(device);
     }
 
     private void CloseAtExit()

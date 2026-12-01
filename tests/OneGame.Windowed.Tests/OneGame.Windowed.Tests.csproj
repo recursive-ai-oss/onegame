@@ -19,6 +19,8 @@
     <Compile Include="../OneGame.Platform.Tests/WestonFixture.cs" Link="Shared/WestonFixture.cs" />
     <Compile Include="../OneGame.Platform.Tests/AppThread.cs" Link="Shared/AppThread.cs" />
     <Compile Include="../OneGame.Platform.Tests/MainThread.cs" Link="Shared/MainThread.cs" />
+    <!-- A device that meets a driver reset on every call, for the device-loss test. -->
+    <Compile Include="../OneGame.Control.Tests/FakeLostDevice.cs" Link="Shared/FakeLostDevice.cs" />
   </ItemGroup>
 
 </Project>

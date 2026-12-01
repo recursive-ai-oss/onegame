@@ -54,6 +54,7 @@ Result of `info`, the operation to call first: which game this is, where it is i
 | [`Adapter`](#m-adapter) | The graphics adapter's name, or null when drawing on the CPU. |
 | [`Atlas`](#m-atlas) | Gets the art atlas: pages, entries, standalone textures and how many images were refused. |
 | [`Backend`](#m-backend) | The platform backend, such as `headless`, `x11` or `wayland` (the platform backend's name in lower case). |
+| [`DeviceLost`](#m-devicelost) | Gets what happened to the graphics device when it was lost (backend, operation, reason); null while it is fine. |
 | [`Drift`](#m-drift) | Drift reports filed by the local replica; it must stay 0. |
 | [`Entities`](#m-entities) | How many entities the world holds. |
 | [`Fixtures`](#m-fixtures) | Names that `fixture_load` accepts. |
@@ -101,6 +102,16 @@ public string Backend { get; init; }
 The platform backend, such as `headless`, `x11` or `wayland` (the platform backend's name in lower case).
 
 **Type:** `string`
+
+### <a id="m-devicelost"></a>DeviceLost
+
+```csharp
+public DeviceLostInfo? DeviceLost { get; init; }
+```
+
+Gets what happened to the graphics device when it was lost (backend, operation, reason); null while it is fine. Once set, every operation that needs the device answers `device_lost`.
+
+**Type:** [`DeviceLostInfo`](../../OneGame.Host/OneGame.Host/DeviceLostInfo.md)?
 
 ### <a id="m-drift"></a>Drift
 

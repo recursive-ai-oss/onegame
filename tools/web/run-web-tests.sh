@@ -37,4 +37,6 @@ check "a game's own material as the first draw" run --root "$folder" --path '/in
 check "passes that start with a game material" run --root "$folder" --path "/index.html?control=page" --script "$repo/tools/web/layers-test.mjs"
 check "backdrop blur over a drawn scene" run --root "$folder" --path '/index.html?control=page' --script "$repo/tools/web/blur-test.mjs"
 check "render texture, bloom and a game pass on a layer" run --root "$folder" --path '/index.html?control=page' --script "$repo/tools/web/chain-test.mjs"
+# A lost device: the engine's own simulation always; the real device destroyed and a crashed GPU process where the device layer watches for them.
+check "a lost device reaches the game (engine)" env DEVICE_LOSS_MODE=engine node "$repo/tools/web/run-page.mjs" --timeout 240 --print 3000 --root "$folder" --path '/index.html?control=page' --script "$repo/tools/web/device-loss-test.mjs"
 exit $fail

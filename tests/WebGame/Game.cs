@@ -46,10 +46,18 @@ public sealed class WebGameDefinition : GameDefinition
     internal static unsafe int Peek(int* p) => *p;
 
     private string _lastWindow = "";
+    private bool _lossHooked;
 
     public override void OnEachFrame(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);
+        if (!_lossHooked)
+        {
+            // The device-loss page test reads this line from the console: the game was told, once.
+            _lossHooked = true;
+            game.DeviceLost += loss => Console.WriteLine($"device-lost {loss.Backend} {loss.Reason} {loss.Operation}");
+        }
+
         var w = game.Window;
         var now = string.Create(CultureInfo.InvariantCulture, $"window {w.Width}x{w.Height} scale={w.Scale:0.###} safe={w.SafeArea.Left},{w.SafeArea.Top},{w.SafeArea.Right},{w.SafeArea.Bottom}");
         if (now != _lastWindow)
