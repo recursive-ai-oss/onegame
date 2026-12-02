@@ -8,6 +8,7 @@ set -eu
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 work=${1:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/package-smoke-web}
 . "$repo/tools/ci/package-feed.sh"
+smoke_version "$repo"
 
 unset ONEGAME_ROOT
 rm -rf "$work"
@@ -75,6 +76,9 @@ print("web    ", w)
 if not d or d != w:
     sys.exit("scenario hashes differ or are missing")
 PY
+
+step "the engine packages came from this commit"
+check_local_packages "$work"
 
 echo
 echo "web package smoke: ok ($count packages)"

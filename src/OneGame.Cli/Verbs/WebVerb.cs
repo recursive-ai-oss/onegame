@@ -64,6 +64,8 @@ internal sealed class WebVerb : IVerb
                 ArgumentList =
                 {
                     "--headless=new", "--enable-logging=stderr", "--no-sandbox", "--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
+                    // Without it Chrome waits on a desktop keyring over D-Bus before its first navigation, which never ends on a session that has none.
+                    "--password-store=basic",
                     "--user-data-dir=" + profile, "--window-size=1280,720", "--hide-scrollbars", "--mute-audio", page,
                 },
                 RedirectStandardError = true,

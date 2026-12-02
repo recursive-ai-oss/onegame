@@ -45,7 +45,8 @@ const startChrome = async () => {
   let exited = false;
   chrome = spawn(process.env.ONEGAME_CHROME || 'google-chrome', [
     ...(process.env.CHROME_HEADED ? [] : ['--headless=new']), ...(process.env.CHROME_LOG ? ['--enable-logging=stderr', '--v=0'] : []), '--no-sandbox', ...(process.env.CHROME_GPU_FLAGS ? process.env.CHROME_GPU_FLAGS.split(' ') : ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']),
-    '--remote-debugging-port=0', '--user-data-dir=' + profile, '--window-size=1280,800', '--hide-scrollbars', '--mute-audio', ...chromeFlags,
+    // --password-store=basic: Chrome otherwise waits on a desktop keyring over D-Bus before its first navigation, which never ends on a session that has none.
+    '--password-store=basic', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--window-size=1280,800', '--hide-scrollbars', '--mute-audio', ...chromeFlags,
     `http://127.0.0.1:${httpPort}${args.path || '/index.html'}`,
   ], { stdio: ['ignore', 'ignore', 'pipe'], detached: true });
   const logFile = process.env.CHROME_LOG ? fs.createWriteStream(process.env.CHROME_LOG) : null;
