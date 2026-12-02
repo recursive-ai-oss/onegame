@@ -8,8 +8,8 @@
 set -eu
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 work=${1:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/package-smoke-server}
-version=$(sed -n 's|.*<Version>\([1-9][0-9]*\.[^<]*\)</Version>.*|\1|p' "$repo/Directory.Build.props" | head -1)
-[ -n "$version" ] || { echo "cannot read the engine version from Directory.Build.props"; exit 1; }
+. "$repo/tools/ci/package-feed.sh"
+smoke_version "$repo"
 
 unset ONEGAME_ROOT
 # A development run: a server given no key makes a development key for itself (a real server is given one from 'onegame keys').
@@ -35,11 +35,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-step "pack every packable project under src/ (version $version)"
+pack_feed "$repo" "$work"
 cd "$repo"
-for project in src/*/*.csproj; do
-  dotnet pack "$project" -c Release -m:2 -o "$work/feed" -v quiet -clp:NoSummary
-done
 count=$(ls "$work/feed"/*.nupkg | wc -l | tr -d ' ')
 echo "$count packages"
 unzip -l "$work/feed/RecursiveAI.OneGame.Cli.$version.nupkg" | grep -q 'tools/net10.0/any/server-host/onegame-server.dll' || { echo "the tool package carries no plugin host"; exit 1; }
@@ -135,6 +132,9 @@ expect:
 EOF
 "$og" cluster test cluster-test.yaml --spec cluster.yaml --dir "$work/cluster" --json | tee "$work/cluster.json"
 grep -q '"ok":true' "$work/cluster.json" || { echo "the cluster check failed"; exit 1; }
+
+step "the engine packages came from this commit"
+check_local_packages "$work"
 
 echo
 echo "server package smoke: ok ($count packages, version $version)"

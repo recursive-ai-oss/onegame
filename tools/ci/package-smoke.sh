@@ -11,8 +11,8 @@ set -eu
 target=${1:?usage: package-smoke.sh <linux|win|osx> [work folder]}
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 work=${2:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/package-smoke}
-version=$(sed -n 's|.*<Version>\([1-9][0-9]*\.[^<]*\)</Version>.*|\1|p' "$repo/Directory.Build.props" | head -1)
-[ -n "$version" ] || { echo "cannot read the engine version from Directory.Build.props"; exit 1; }
+. "$repo/tools/ci/package-feed.sh"
+smoke_version "$repo"
 
 unset ONEGAME_ROOT
 rm -rf "$work"
@@ -24,15 +24,11 @@ export DOTNET_CLI_HOME="${DOTNET_CLI_HOME:-$work/cli-home}"
 
 step() { printf '\n== %s\n' "$*"; }
 
-step "pack every packable project under src/ (version $version)"
+pack_feed "$repo" "$work"
 cd "$repo"
-for project in src/*/*.csproj; do
-  dotnet pack "$project" -c Release -o "$work/feed" -v quiet -clp:NoSummary
-done
 ls "$work/feed"/*.nupkg | sed 's|.*/||'
 count=$(ls "$work/feed"/*.nupkg | wc -l | tr -d ' ')
 echo "$count packages"
-"$(command -v python3 || command -v python)" "$repo/tools/ci/check-packages.py" "$work/feed" "$version"
 
 step "no dependency outside the one* family"
 py=$(command -v python3 || command -v python)
@@ -129,8 +125,13 @@ case "$target" in
   linux*)
     # Edit a running game's C# and see it applied with the world kept, on a game built from packages alone.
     step "hot reload: edit a running game"
-    "$py" "$repo/tools/hot-reload/check.py" --onegame "$og" --work "$work/app/hot" ;;
+    "$py" "$repo/tools/hot-reload/check.py" --onegame "$og" --work "$work/app/hot"
+    # Right after the check that needs the commit's own engine: the guard fails the run if the published one was used.
+    check_local_packages "$work" ;;
 esac
+
+step "the engine packages came from this commit"
+check_local_packages "$work"
 
 echo
 echo "package smoke: ok ($count packages, target $target, plain and central package management)"

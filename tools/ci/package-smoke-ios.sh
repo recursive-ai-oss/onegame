@@ -11,8 +11,8 @@
 set -eu
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 work=${1:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/package-smoke-ios}
-version=$(sed -n 's|.*<Version>\([1-9][0-9]*\.[^<]*\)</Version>.*|\1|p' "$repo/Directory.Build.props" | head -1)
-[ -n "$version" ] || { echo "cannot read the engine version from Directory.Build.props"; exit 1; }
+. "$repo/tools/ci/package-feed.sh"
+smoke_version "$repo"
 
 unset ONEGAME_ROOT
 
@@ -25,15 +25,11 @@ export DOTNET_CLI_HOME="${DOTNET_CLI_HOME:-$work/cli-home}"
 
 step() { printf '\n== %s\n' "$*"; }
 
-step "pack every packable project under src/ (version $version)"
+pack_feed "$repo" "$work"
 cd "$repo"
-for project in src/*/*.csproj; do
-  dotnet pack "$project" -c Release -o "$work/feed" -v quiet -clp:NoSummary
-done
 ls "$work/feed"/*.nupkg | sed 's|.*/||'
 count=$(ls "$work/feed"/*.nupkg | wc -l | tr -d ' ')
 echo "$count packages"
-python3 "$repo/tools/ci/check-packages.py" "$work/feed" "$version"
 
 step "no dependency outside the one* family"
 py=$(command -v python3 || command -v python)
@@ -148,6 +144,9 @@ summary "$work/mac-test.json" mac | tee "$work/mac.txt"
 summary "$work/sim-test.json" sim | tee "$work/sim.txt"
 grep -q False "$work/mac.txt" "$work/sim.txt" && { echo "a scenario failed"; exit 1; }
 cmp "$work/mac.txt" "$work/sim.txt" || { echo "state hashes differ between the Mac and the Simulator"; exit 1; }
+
+step "the engine packages came from this commit"
+check_local_packages "$work"
 
 echo
 echo "ios package smoke: ok ($count packages; Simulator app from packages alone, same hash as the Mac)"
