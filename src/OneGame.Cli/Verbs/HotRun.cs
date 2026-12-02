@@ -43,7 +43,9 @@ internal static partial class HotRun
         Directory.CreateDirectory(state);
         var statusFile = Path.Combine(state, "status.json");
         var resumeFile = Path.Combine(state, "resume.ogsv");
+        var exitCopy = resumeFile + ".exit";
         File.Delete(resumeFile);
+        File.Delete(exitCopy);
         var status = new Status(statusFile);
         status.Write("idle", null);
 
@@ -87,7 +89,10 @@ internal static partial class HotRun
         var exitCode = ExitCodes.Ok;
         var expectRestart = false;
 
+        // The wrapper's own copy of the world, taken when the file changed, and why the last attempt failed. The game writes a newer copy
+        // itself as it is stopped (see ControlSurface.ResumeFromHotRestart); this one covers a game that could not.
         byte[]? saved = null;
+        string? saveFailure = null;
 
         void Line(string? raw)
         {
@@ -133,11 +138,17 @@ internal static partial class HotRun
             if (text.StartsWith("File updated", StringComparison.Ordinal))
             {
                 problems.Clear();
-                // The edit's fate is not known yet. If it needs a restart the game is stopped within a second, so the world is copied now.
-                saved = livePath is null ? null : SaveWorld(livePath, error);
+                // The edit's fate is not known yet. If it needs a restart the game is stopped as soon as the compiler is done, which can be
+                // before this copy finishes; the game then writes its own copy. A failed attempt never discards an earlier good one.
+                if (livePath is not null)
+                {
+                    saved = SaveWorld(livePath, out saveFailure) ?? saved;
+                }
             }
             else if (text.Contains("changes applied", StringComparison.Ordinal))
             {
+                saved = null;
+                saveFailure = null;
                 status.Write("applied", null, restarts);
                 output.WriteLine("hot reload: edit applied; the world is unchanged.");
                 output.Flush();
@@ -145,6 +156,8 @@ internal static partial class HotRun
             else if (text.Contains("No managed code changes to apply", StringComparison.Ordinal))
             {
                 // The file is back to code that is already running (a compile error was fixed by undoing the edit).
+                saved = null;
+                saveFailure = null;
                 if (status.State == "error")
                 {
                     status.Write("applied", null, restarts);
@@ -161,7 +174,20 @@ internal static partial class HotRun
                     File.WriteAllBytes(resumeFile, saved);
                 }
 
-                var kept = saved is not null;
+                // The game is told to stop at about this moment and writes its own, newer copy; give it a moment when there is no other.
+                for (var waited = 0; saved is null && !File.Exists(exitCopy) && waited < 4000; waited += 50)
+                {
+                    Thread.Sleep(50);
+                }
+
+                var kept = saved is not null || File.Exists(exitCopy);
+                if (!kept && saveFailure is not null)
+                {
+                    error.WriteLine("hot reload: could not copy the world: " + saveFailure);
+                }
+
+                saved = null;
+                saveFailure = null;
                 status.Write("rude", $"This edit cannot be applied to the running game: {reason}. {(kept ? "The world was saved; restarting with it." : "The world could not be saved; restarting from a fresh start.")}", restarts);
                 output.WriteLine($"hot reload: this edit cannot be applied to the running game: {reason}.");
                 output.WriteLine(kept ? "hot reload: world saved; restarting and loading it." : "hot reload: world not saved; restarting.");
@@ -278,17 +304,18 @@ internal static partial class HotRun
         return $"{m.Groups["text"].Value.TrimEnd('.')} [{m.Groups["code"].Value}, {where}]";
     }
 
-    private static byte[]? SaveWorld(string livePath, TextWriter error)
+    private static byte[]? SaveWorld(string livePath, out string? failure)
     {
         try
         {
             using var client = new LiveClient(livePath, 10_000);
             using var doc = JsonDocument.Parse(client.Call("snapshot_save"));
+            failure = null;
             return Convert.FromBase64String(doc.RootElement.GetProperty("base64").GetString() ?? string.Empty);
         }
         catch (Exception ex) when (ex is ControlException or IOException or JsonException or FormatException or KeyNotFoundException)
         {
-            error.WriteLine("hot reload: could not copy the world: " + ex.Message);
+            failure = ex.Message;
             return null;
         }
     }

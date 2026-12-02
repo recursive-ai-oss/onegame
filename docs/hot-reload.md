@@ -33,7 +33,7 @@ hot reload: this edit cannot be applied to the running game: Updating the type o
 hot reload: world saved; restarting and loading it.
 ```
 
-The world was copied through live control when the file changed; the restarted game loads that copy through the generated snapshot migrations, so the tick and every entity carry over. Play between the copy and the restart (about a second) is lost. If the copy fails, the game restarts fresh and says so. Existing agent connections end at a restart; reconnect to the same socket.
+`dotnet watch` stops the game with SIGTERM as soon as it has compiled the edit and found it cannot apply it, however fast that is. The game answers the signal by writing its own copy of the world (up to three seconds are allowed for it), and `onegame run` also copies the world through live control when the file changes, as a fallback. The restarted game loads the newer of the two through the generated snapshot migrations, so the tick and every entity carry over, and the world is never older than the edit. Play between the stop signal and the restart is lost. If neither copy exists, the game restarts fresh and says so (`world not saved; restarting`). A stop on Windows has no signal to answer, so only the live-control copy is used there. Existing agent connections end at a restart; reconnect to the same socket.
 
 An edit that does not compile is reported (`hot reload: ...Game.cs(29): ) expected [CS1026]`) and the game keeps running the last good code. Fix the file and the edit applies.
 

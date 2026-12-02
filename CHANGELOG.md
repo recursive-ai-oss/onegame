@@ -4,6 +4,10 @@ All notable changes to onegame are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- Hot reload: an edit that cannot be applied live (a rude edit) no longer loses the world on a fast machine. `dotnet watch` stops the game as soon as it has compiled the edit, which on a game built from packages can be before `onegame run` finished copying the world over live control (the copy failed with "Connection reset by peer" and the game restarted fresh). The game now writes its own copy when it receives the stop signal and the restarted game loads it; a failed copy no longer discards an earlier good one.
+
 ## [2.8.0] - 2026-12-01
 
 ### Added

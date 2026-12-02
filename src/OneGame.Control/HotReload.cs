@@ -1,4 +1,5 @@
 using System.Reflection.Metadata;
+using System.Runtime.InteropServices;
 using OneGame.Control;
 
 // The runtime calls the handler after it applies an edit-and-continue delta (what 'dotnet watch' sends while 'onegame run' is hot).
@@ -56,14 +57,23 @@ public sealed partial class ControlSurface
     public bool ResumeFromHotRestart()
     {
         var path = Environment.GetEnvironmentVariable("ONEGAME_HOT_RESUME");
-        if (string.IsNullOrEmpty(path) || !File.Exists(path))
+        if (string.IsNullOrEmpty(path))
+        {
+            return false;
+        }
+
+        WatchForStop(path + ExitCopySuffix);
+        // The copy the game wrote itself as it was stopped is newer than the one the wrapper made when the file changed.
+        var exitCopy = path + ExitCopySuffix;
+        var source = File.Exists(exitCopy) ? exitCopy : path;
+        if (!File.Exists(source))
         {
             return false;
         }
 
         try
         {
-            Game.LoadSnapshot(File.ReadAllBytes(path));
+            Game.LoadSnapshot(File.ReadAllBytes(source));
             s_resumed = true;
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
@@ -73,9 +83,62 @@ public sealed partial class ControlSurface
         finally
         {
             File.Delete(path);
+            File.Delete(exitCopy);
         }
 
         return s_resumed;
+    }
+
+    private const string ExitCopySuffix = ".exit";
+    private static int s_stopRequested;
+    private static string? s_exitCopy;
+    private static readonly ManualResetEventSlim s_exitCopyDone = new();
+
+    // 'dotnet watch' stops the game with SIGTERM when it decides an edit needs a restart, and how fast it gets there depends on how quickly
+    // the project compiles. Copying the world from outside races that. So the game writes its own copy as it is told to stop: the signal
+    // thread asks the game thread (the only one that may read the world) and waits a moment for the file before the process ends.
+    private void WatchForStop(string exitCopy)
+    {
+        if (s_stopRegistration is not null || OperatingSystem.IsWindows() || OperatingSystem.IsBrowser())
+        {
+            return;
+        }
+
+        s_exitCopy = exitCopy;
+        s_exitSurface = this;
+        s_stopRegistration = PosixSignalRegistration.Create(PosixSignal.SIGTERM, _ =>
+        {
+            Volatile.Write(ref s_stopRequested, 1);
+            s_exitCopyDone.Wait(3000);
+        });
+    }
+
+    private static ControlSurface? s_exitSurface;
+    private static PosixSignalRegistration? s_stopRegistration;
+
+    // On the game thread, from the loop: writes the copy once a stop was requested. Temp file then move, so a reader never sees half of it.
+    private void WriteExitCopy()
+    {
+        if (Volatile.Read(ref s_stopRequested) != 1 || s_exitCopy is null || !ReferenceEquals(s_exitSurface, this))
+        {
+            return;
+        }
+
+        Volatile.Write(ref s_stopRequested, 2);
+        try
+        {
+            var temp = s_exitCopy + ".tmp";
+            File.WriteAllBytes(temp, Game.SaveSnapshot());
+            File.Move(temp, s_exitCopy, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Console.Error.WriteLine("hot reload: could not write the world as the game stopped: " + ex.Message);
+        }
+        finally
+        {
+            s_exitCopyDone.Set();
+        }
     }
 
     /// <summary>
@@ -85,6 +148,7 @@ public sealed partial class ControlSurface
     /// </summary>
     public void PollHotReload()
     {
+        WriteExitCopy();
         var applied = HotReloadHandler.Applied;
         if (applied == HotReloadHandler.Shown)
         {
