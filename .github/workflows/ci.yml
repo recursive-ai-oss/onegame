@@ -1,7 +1,9 @@
 name: ci
 
-# Builds and tests on Linux and Windows for every push to main and every pull request. A push to a ci-check/* branch
-# runs the same checks on a commit that is not on main yet, and so does a manual dispatch.
+# A quick Linux check for every push to main and every pull request: build, the fast test apps, the Release build, the API
+# reference check and the NativeAOT smoke app. The full matrix (Windows, the slow test apps, exports, package smokes and the
+# cross-system hash comparison) runs on self-hosted test machines and posts its results as commit statuses on the commit.
+# A push to a ci-check/* branch runs the same check on a commit that is not on main yet, and so does a manual dispatch.
 on:
   push:
     branches: [main, 'ci-check/**']
@@ -24,20 +26,16 @@ env:
   DOTNET_NOLOGO: '1'
 
 jobs:
-  check:
-    name: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # Pinned: ubuntu-latest moved to 26.04, whose Mesa and distro packages differ from the ones the lavapipe capture references were made with.
-          - { os: ubuntu-24.04, rid: linux-x64 }
-          - { os: windows-latest, rid: win-x64 }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+  quick:
+    name: quick
+    # Pinned: ubuntu-latest moved to 26.04, whose Mesa and distro packages differ from the ones the lavapipe capture references were made with.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     env:
       # Software Vulkan (lavapipe) is deterministic and needs no GPU; the validation layer reports misuse.
       ONEGPU_VALIDATION: '1'
+      # Test apps left to the full matrix because they take minutes each: Lanterns, Render3D, the CLI, process clusters and windowed.
+      TESTS_SKIP: 'Lanterns|Render3D|OneGame\.Cli|Cluster|Windowed'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,27 +44,20 @@ jobs:
       - name: Build output goes outside the checkout
         run: |
           echo "ONEGAME_ARTIFACTS=$RUNNER_TEMP/artifacts" >> "$GITHUB_ENV"
-          echo "OUT=$RUNNER_TEMP/out" >> "$GITHUB_ENV"
 
       # The setup action's bundled installer still downloads from a feed that no longer allows public access;
       # the current install script from dot.net uses builds.dotnet.microsoft.com.
       - name: Install .NET
         run: |
           dir="$RUNNER_TEMP/dotnet"
-          if [ "$RUNNER_OS" = Windows ]; then
-            curl -fsSL --retry 3 https://dot.net/v1/dotnet-install.ps1 -o "$RUNNER_TEMP/dotnet-install.ps1"
-            pwsh -NoProfile -File "$RUNNER_TEMP/dotnet-install.ps1" -JsonFile global.json -InstallDir "$dir"
-          else
-            curl -fsSL --retry 3 https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
-            bash "$RUNNER_TEMP/dotnet-install.sh" --jsonfile global.json --install-dir "$dir"
-          fi
+          curl -fsSL --retry 3 https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --jsonfile global.json --install-dir "$dir"
           echo "DOTNET_ROOT=$dir" >> "$GITHUB_ENV"
           echo "$dir" >> "$GITHUB_PATH"
 
       # The distro's Mesa gives a CPU Vulkan device (lavapipe); xvfb and weston give the X11 and Wayland tests a display
       # server; clang and zlib are what NativeAOT links with on Linux.
       - name: Linux packages
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang zlib1g-dev mesa-vulkan-drivers libvulkan1 \
@@ -83,18 +74,17 @@ jobs:
           echo "VK_ADD_LAYER_PATH=$RUNNER_TEMP/vvl/usr/share/vulkan/explicit_layer.d" >> "$GITHUB_ENV"
           echo "LD_LIBRARY_PATH=$RUNNER_TEMP/vvl/usr/lib/x86_64-linux-gnu" >> "$GITHUB_ENV"
 
-      # A hosted Windows machine has no GPU driver, so no Vulkan loader and no device: add the loader and a CPU driver.
-      - name: Windows Vulkan loader and lavapipe
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: ./tools/ci/windows-vulkan.ps1
-
-      # Debug is the configuration with the development tools (live control, scenarios) that the tests and clusters use.
+      # Debug is the configuration with the development tools (live control, scenarios) that the tests use.
       - name: Build (warnings are errors)
         run: dotnet build OneGame.slnx
 
-      - name: Test
-        run: bash tools/ci/run-tests.sh Debug
+      # tools/ci/run-tests.sh with its list of test apps narrowed by TESTS_SKIP (a regular expression on the app's path).
+      - name: Test (fast test apps)
+        run: |
+          # shellcheck disable=SC2016  # the $ in the sed text belongs to the generated script
+          sed -E 's#^for dir in .*#for dir in $(ls -d "$ONEGAME_ARTIFACTS"/bin/*Tests/"$config" | grep -vE "$TESTS_SKIP"); do#' tools/ci/run-tests.sh > "$RUNNER_TEMP/run-tests.sh"
+          grep -q TESTS_SKIP "$RUNNER_TEMP/run-tests.sh" || { echo "::error::tools/ci/run-tests.sh changed; update the filter in ci.yml"; exit 1; }
+          bash "$RUNNER_TEMP/run-tests.sh" Debug
 
       - name: Release build (warnings are errors)
         if: ${{ !cancelled() }}
@@ -108,284 +98,9 @@ jobs:
 
       - name: Publish AOT smoke app (warnings are errors)
         if: ${{ !cancelled() }}
-        run: dotnet publish tests/OneGame.AotSmoke -c Release -r ${{ matrix.rid }} -o "$RUNNER_TEMP/smoke" -warnaserror
+        run: dotnet publish tests/OneGame.AotSmoke -c Release -r linux-x64 -o "$RUNNER_TEMP/smoke" -warnaserror
       - name: Run AOT smoke app
         if: ${{ !cancelled() }}
         env:
           ONEGPU_ADAPTER: software
         run: '"$RUNNER_TEMP/smoke/OneGame.AotSmoke"'
-
-      - name: Publish the onegame command (warnings are errors)
-        if: ${{ !cancelled() }}
-        run: dotnet publish src/OneGame.Cli -c Release -r ${{ matrix.rid }} -o "$RUNNER_TEMP/cli" -warnaserror
-      - name: Run the onegame command
-        if: ${{ !cancelled() }}
-        run: '"$RUNNER_TEMP/cli/onegame" --version --json'
-
-      - name: Solitaire scenarios
-        if: ${{ !cancelled() }}
-        env:
-          ONEGPU_ADAPTER: software
-        run: bash tools/ci/scenarios.sh "$RUNNER_TEMP/cli/onegame" samples/solitaire "$OUT/hashes" --no-unit
-
-      - name: Lanterns scenarios
-        if: ${{ !cancelled() }}
-        env:
-          ONEGPU_ADAPTER: software
-        run: bash tools/ci/scenarios.sh "$RUNNER_TEMP/cli/onegame" samples/lanterns "$OUT/hashes" --no-unit
-
-      - name: Lanterns process cluster
-        if: ${{ !cancelled() }}
-        env:
-          ONEGPU_ADAPTER: software
-        run: bash tools/ci/lanterns-cluster.sh "$RUNNER_TEMP/cli/onegame" "$OUT/cluster"
-
-      # The examples gallery: every example's scenarios, and the networked one on a cluster of three processes.
-      - name: Examples
-        if: ${{ !cancelled() }}
-        env:
-          ONEGPU_ADAPTER: software
-        run: bash tools/ci/examples.sh "$RUNNER_TEMP/cli/onegame" "$OUT/examples"
-
-      # Baked root motion is fixed-point data made from floats at load time: the numbers must not depend on the CPU or runtime.
-      # WebAssembly (the .NET interpreter under node) is checked on Linux; the linux-arm64 run is by hand under qemu.
-      - name: Root motion bakes to the pinned numbers
-        if: ${{ !cancelled() }}
-        run: bash tools/ci/rootmotion.sh "$RUNNER_TEMP/rootmotion" ${{ matrix.os == 'ubuntu-24.04' && '--web' || '' }}
-
-      # A physics scene's hashes and end positions must not depend on the CPU or runtime either (WebAssembly on Linux; arm64 by hand under qemu).
-      - name: Physics scene ends in the pinned numbers
-        if: ${{ !cancelled() }}
-        run: bash tools/ci/physics-probe.sh "$RUNNER_TEMP/physicsprobe" ${{ matrix.os == 'ubuntu-24.04' && '--web' || '' }}
-
-      # Edits to a running game's C# (view, sim, screen, new member, compile error, rude edit) through `onegame run` and live control.
-      - name: Hot reload of game code
-        if: ${{ !cancelled() }}
-        timeout-minutes: 20
-        env:
-          ONEGPU_ADAPTER: software
-        run: python tools/hot-reload/check.py --onegame "$RUNNER_TEMP/cli/onegame" --engine "$GITHUB_WORKSPACE" --work "$RUNNER_TEMP/hot"
-
-      # The shipped program: NativeAOT, no development tools, started headless; its world hash is compared across systems below.
-      - name: Export solitaire and run it
-        if: ${{ !cancelled() }}
-        run: bash tools/ci/export-run.sh "$RUNNER_TEMP/cli/onegame" ${{ matrix.rid }} "$OUT/hashes"
-
-      # The development export (--dev): the same NativeAOT program with live control, driven over its port; the release export must refuse --live.
-      - name: Export solitaire with the development tools and drive it live
-        if: ${{ !cancelled() }}
-        timeout-minutes: 20
-        env:
-          ONEGPU_ADAPTER: software
-        run: bash tools/ci/export-dev-live.sh "$RUNNER_TEMP/cli/onegame" ${{ matrix.rid }} "$OUT/devexport"
-
-      - name: Export with the Steam library
-        if: ${{ !cancelled() }}
-        run: bash tools/ci/steam-pack.sh "$RUNNER_TEMP/cli/onegame" ${{ matrix.rid }} "$OUT/steam"
-
-      - name: Keep the logs
-        if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: logs-${{ matrix.os }}
-          path: |
-            ${{ runner.temp }}/artifacts/test-logs
-            ${{ runner.temp }}/out/cluster
-            ${{ runner.temp }}/out/examples
-            ${{ runner.temp }}/hot/run.log
-            ${{ runner.temp }}/rootmotion/*.txt
-            ${{ runner.temp }}/physicsprobe/*.txt
-            ${{ runner.temp }}/out/hashes/*.json
-            ${{ runner.temp }}/out/hashes/*.txt
-          if-no-files-found: warn
-
-  # A game built from packages alone: pack the engine into a local folder, install the onegame tool from it, then new, run, test
-  # and export without an engine checkout. The folder stands in for nuget.org; the one* siblings come from the real one.
-  packages:
-    name: packages ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-24.04, target: linux }
-          - { os: windows-latest, target: win }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Build output goes outside the checkout
-        run: echo "ONEGAME_ARTIFACTS=$RUNNER_TEMP/artifacts" >> "$GITHUB_ENV"
-
-      - name: Install .NET
-        run: |
-          dir="$RUNNER_TEMP/dotnet"
-          if [ "$RUNNER_OS" = Windows ]; then
-            curl -fsSL --retry 3 https://dot.net/v1/dotnet-install.ps1 -o "$RUNNER_TEMP/dotnet-install.ps1"
-            pwsh -NoProfile -File "$RUNNER_TEMP/dotnet-install.ps1" -JsonFile global.json -InstallDir "$dir"
-          else
-            curl -fsSL --retry 3 https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
-            bash "$RUNNER_TEMP/dotnet-install.sh" --jsonfile global.json --install-dir "$dir"
-          fi
-          echo "DOTNET_ROOT=$dir" >> "$GITHUB_ENV"
-          echo "$dir" >> "$GITHUB_PATH"
-
-      # NativeAOT links with clang and zlib on Linux. The game's capture scenario needs a Vulkan device: the distro's Mesa gives a CPU one (lavapipe).
-      - name: Linux packages
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang zlib1g-dev mesa-vulkan-drivers libvulkan1
-          icd=$(find /usr/share/vulkan/icd.d -name "lvp_icd*.json" | head -1)
-          echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
-          echo "lavapipe: $icd"
-
-      - name: Windows Vulkan loader and lavapipe
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: ./tools/ci/windows-vulkan.ps1
-
-      - name: Pack, install the tool, create, run, test and export a game
-        run: bash tools/ci/package-smoke.sh ${{ matrix.target }} "$RUNNER_TEMP/package-smoke"
-
-  # A game exported for the web from packages alone: the tool brings the page and script files, the SDK package the libraries. The
-  # exported page starts in headless Chrome and its scenarios end in the same world hashes as the desktop run.
-  packages-web:
-    name: packages web
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Build output goes outside the checkout
-        run: echo "ONEGAME_ARTIFACTS=$RUNNER_TEMP/artifacts" >> "$GITHUB_ENV"
-
-      - name: Install .NET
-        run: |
-          dir="$RUNNER_TEMP/dotnet"
-          curl -fsSL --retry 3 https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
-          bash "$RUNNER_TEMP/dotnet-install.sh" --jsonfile global.json --install-dir "$dir"
-          echo "DOTNET_ROOT=$dir" >> "$GITHUB_ENV"
-          echo "$dir" >> "$GITHUB_PATH"
-
-      # The desktop run of the game's capture scenario needs a Vulkan device: the distro's Mesa gives a CPU one (lavapipe). The runner has Chrome and node.
-      - name: Vulkan CPU driver
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1
-          icd=$(find /usr/share/vulkan/icd.d -name "lvp_icd*.json" | head -1)
-          echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
-
-      - name: Pack, install the tool, create a game, export it for the web and run it in Chrome
-        run: bash tools/ci/package-smoke-web.sh "$RUNNER_TEMP/package-smoke-web"
-
-  # A game server built from packages alone: new --server, run it, export it NativeAOT and as the plugin host, start the host with the
-  # game's plugin and let an exported client connect and agree with it.
-  packages-server:
-    name: packages-server
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Build output goes outside the checkout
-        run: echo "ONEGAME_ARTIFACTS=$RUNNER_TEMP/artifacts" >> "$GITHUB_ENV"
-
-      - name: Install .NET
-        run: |
-          dir="$RUNNER_TEMP/dotnet"
-          curl -fsSL --retry 3 https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
-          bash "$RUNNER_TEMP/dotnet-install.sh" --jsonfile global.json --install-dir "$dir"
-          echo "DOTNET_ROOT=$dir" >> "$GITHUB_ENV"
-          echo "$dir" >> "$GITHUB_PATH"
-
-      # NativeAOT links with clang and zlib.
-      - name: Linux packages
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang zlib1g-dev
-
-      - name: Pack, install the tool, create, run and export a game server
-        run: bash tools/ci/package-smoke-server.sh "$RUNNER_TEMP/package-smoke-server"
-
-  # The Android export from packages alone, with and without Google Play Billing. The runner's own Android SDK, NDK and JDK do the
-  # linking and packaging; the APKs are not run here (the emulator check is a manual one, see docs/devices.md).
-  packages-android:
-    name: packages android
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Build output goes outside the checkout
-        run: echo "ONEGAME_ARTIFACTS=$RUNNER_TEMP/artifacts" >> "$GITHUB_ENV"
-
-      - name: Install .NET
-        run: |
-          dir="$RUNNER_TEMP/dotnet"
-          curl -fsSL --retry 3 https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
-          bash "$RUNNER_TEMP/dotnet-install.sh" --jsonfile global.json --install-dir "$dir"
-          echo "DOTNET_ROOT=$dir" >> "$GITHUB_ENV"
-          echo "$dir" >> "$GITHUB_PATH"
-
-      - name: Android SDK and NDK from the runner image
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK=${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}" >> "$GITHUB_ENV"
-          # Apps target API 36. The export compiles against the lowest installed platform at or above the target, so a newer image
-          # is fine; this installs 36 when it is absent, and shows sdkmanager's output so a failed install is visible.
-          if [ ! -d "$ANDROID_HOME/platforms/android-36" ]; then
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" || echo "::warning::sdkmanager could not install platform 36; the export will use a newer installed platform"
-          fi
-          ls "$ANDROID_HOME" "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
-          java -version
-
-      - name: Pack, install the tool, create and export a game (plain and Play Billing)
-        run: bash tools/ci/package-smoke-android.sh "$RUNNER_TEMP/package-smoke-android"
-
-  # The iOS Simulator export from packages alone, run in the Simulator with the same world hash as on the Mac.
-  packages-ios:
-    name: packages ios
-    runs-on: macos-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Build output goes outside the checkout
-        run: echo "ONEGAME_ARTIFACTS=$RUNNER_TEMP/artifacts" >> "$GITHUB_ENV"
-
-      - name: Install .NET
-        run: |
-          dir="$RUNNER_TEMP/dotnet"
-          curl -fsSL --retry 3 https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
-          bash "$RUNNER_TEMP/dotnet-install.sh" --jsonfile global.json --install-dir "$dir"
-          echo "DOTNET_ROOT=$dir" >> "$GITHUB_ENV"
-          echo "$dir" >> "$GITHUB_PATH"
-
-      - name: Pack, install the tool, create and export a game, run it in the Simulator
-        run: bash tools/ci/package-smoke-ios.sh "$RUNNER_TEMP/package-smoke-ios"
-
-  # The same scenarios and the same exported game must end in the same world hash on every system.
-  same-hashes:
-    needs: check
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: logs-*
-          path: logs
-      - name: Compare
-        run: bash tools/ci/compare-hashes.sh logs/logs-ubuntu-24.04 logs/logs-windows-latest
