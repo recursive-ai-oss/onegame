@@ -14,7 +14,7 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <NoWarn>$(NoWarn);NU5128</NoWarn>
-    <Description>MSBuild SDK for onegame games: references, rules and export targets, so a game builds from nuget.org without an engine checkout.</Description>
+    <Description>MSBuild SDK for onegame, a C# game engine with no editor: a game is plain C# and text assets. It brings the engine packages, build rules and export targets, so a game builds from nuget.org without an engine checkout.</Description>
   </PropertyGroup>
 
   <ItemGroup>

@@ -71,7 +71,8 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup Condition="'$(IsPackable)' != 'false'">
-    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" Visible="false" />
+    <!-- nuget.org shows PACKAGE.md (absolute links) as each package's readme. -->
+    <None Include="$(MSBuildThisFileDirectory)PACKAGE.md" Pack="true" PackagePath="/README.md" Visible="false" />
   </ItemGroup>
 
   <!-- "Ships" means the code goes into a player's game: everything under src/ and samples/. Those projects get the package

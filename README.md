@@ -1,10 +1,52 @@
 # onegame
 
-A C#-native game engine with no editor: a game is plain C# plus text assets. Entities, sync, rendering and UI are generated or enforced at build time by Roslyn source generators and analyzers, everything is NativeAOT- and trim-clean, and a command line, a C# test API and a live-control protocol (MCP) let you build, run, inspect, capture and replay games from a terminal.
+**A C# game engine with no editor: a game is plain C# and text assets that
+you create, run, test, replay and export from the command line, with
+client-server sync built in.** Source generators and analyzers check the
+game at build time, every build is NativeAOT-ready, and the same game runs on
+Windows, Linux (including the Steam Deck), macOS, Android, iOS and the web.
 
-It runs on Windows, Linux (X11 and Wayland, the Steam Deck), macOS, Android, iOS and the web (WebGPU). Clients and servers run the same stack, so state syncs between processes, with prediction, authority transfer and drift detection built in.
+[![NuGet](https://img.shields.io/nuget/v/RecursiveAI.OneGame.Cli?label=onegame)](https://www.nuget.org/packages/RecursiveAI.OneGame.Cli)
+[![CI](https://github.com/recursive-ai-oss/onegame/actions/workflows/ci.yml/badge.svg)](https://github.com/recursive-ai-oss/onegame/actions/workflows/ci.yml)
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](#getting-started)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 
-One class holds an entity's synced state, its commands, its deterministic simulation and its view. The generator writes the change tracking, codecs, deltas and snapshots; the analyzers turn the sim and view rules into compile errors:
+<p>
+  <img alt="The lanterns sample: a networked 3D game, players collecting glowing lanterns on an island, with a leaderboard" src="https://raw.githubusercontent.com/recursive-ai-oss/onegame/main/samples/lanterns/scenarios/refs/island-720p.png" width="49%">
+  <img alt="The bricks sample: a brick-breaker level with score, lives and a pause button" src="https://raw.githubusercontent.com/recursive-ai-oss/onegame/main/samples/bricks/scenarios/refs/play-level7-720p.png" width="49%">
+</p>
+
+Two of the sample games: [lanterns](samples/lanterns), a networked 3D game
+across two island servers, and [bricks](samples/bricks), a brick-breaker
+with levels in YAML.
+
+## Getting started
+
+You need the .NET SDK 10.0.403 or later. A NativeAOT export also needs the
+platform's C++ linker (`clang` and `zlib1g-dev` on Linux, the Visual Studio
+C++ tools on Windows).
+
+```
+dotnet tool install -g RecursiveAI.OneGame.Cli     # the onegame command
+onegame new mygame
+cd mygame
+onegame run --headless --frames 60 --json         # build and run; drop --headless for a window
+onegame test --json                                # the scenarios in scenarios/
+onegame export --target linux                      # or win, osx: a NativeAOT build in ./export
+```
+
+The headless run prints one line of JSON, with a hash of the world state
+that is the same on every run:
+
+```
+{"ok":true,"game":"mygame","headless":true,"frames":60,"tick":60,"hash":"90d13e44d198338e","width":1280,"height":720}
+```
+
+`onegame new` writes a ship you fly with the keyboard or a gamepad. This is
+its entity: one class holds the synced state, the commands that change it,
+the deterministic simulation and the view. The generator writes the change
+tracking, codecs, deltas and snapshots; the analyzers turn the simulation
+and view rules into compile errors.
 
 ```csharp
 /// <summary>A ship. Synced state is fixed-point and changes only through commands; the view draws it from art/ship.png and never writes state.</summary>
@@ -38,88 +80,53 @@ public partial class Ship : Entity, IView2D
 }
 ```
 
-## Getting started
+[Your first game](docs/first-game.md) walks through every file it writes.
 
-You need the .NET SDK 10.0.403 or later and nothing else (older SDKs fail NativeAOT publishes; a NativeAOT export also needs the platform's C++ linker: `clang` and `zlib1g-dev` on Linux, the Visual Studio C++ tools on Windows).
+## Why onegame
 
-```
-dotnet tool install -g RecursiveAI.OneGame.Cli     # the onegame command
-onegame new mygame
-cd mygame
-onegame run --headless --frames 60 --json         # build and run; drop --headless for a window
-onegame test --json                                # the scenarios in scenarios/
-onegame export --target linux                      # or win, osx: a NativeAOT build in ./export
-```
+- **Code and text, nothing else.** No editor, scene files or binary project
+  formats: a game is C#, images, models and YAML, so it diffs, reviews and
+  merges like any other code. Assets and C# reload while the game runs
+  ([hot reload](docs/hot-reload.md)).
+- **Drivable from a terminal.** The `onegame` command, a C# test API and a
+  live-control protocol (MCP) build, run, inspect, capture and replay a
+  game, with JSON output, so a script, CI or an AI coding assistant can play
+  it and check what happened ([driving a game](docs/driving-a-game.md)).
+- **Multiplayer in the engine.** Clients and servers run the same stack, so
+  state syncs between processes with prediction, authority transfer and
+  drift detection; dedicated servers load plugins.
+- **A whole engine.** 2D sprites and text, physically based 3D with glTF and
+  skeletal animation, physics, navigation, particles, tweens, screens in HTML
+  and CSS, audio, saves, Steam and in-app purchases. Optional parts are added
+  with `dotnet add package`, for example `RecursiveAI.OneGame.Physics`.
+- **Ships everywhere from one command.** NativeAOT builds for Windows, Linux
+  and macOS, and Android, iOS, web (WebGPU) and dedicated-server exports
+  ([exporting](docs/exporting.md)).
 
-`onegame new` writes a project on the `RecursiveAI.OneGame.Sdk` MSBuild SDK, which brings the engine libraries, the analyzers, the development tools of Debug builds and the export targets from nuget.org, at the same version as the tool. Add `--server` for a dedicated-server project beside the game, with a server plugin project. Web, Android (including Play Billing), iOS and plugin-server exports work from packages too.
+## Where to go
 
-**Coming from 1.x:** version 2.0 moved the GPU device layer to the `RecursiveAI.OneGpu` packages. Games that use the engine's own APIs need no change; code that names GPU types changes a `using`. See [docs/migrating-to-2.0.md](docs/migrating-to-2.0.md).
-
-**Working on the engine:** clone this repository, `dotnet build OneGame.slnx`, and create games against it with `dotnet run --project src/OneGame.Cli -- new mygame --dir ../mygame --engine .` (or set `ONEGAME_ROOT` to the checkout). Such a game references the engine's projects instead of packages.
-
-Then read, in order:
-
-- [docs/first-game.md](docs/first-game.md): the game `onegame new` writes, line by line, then run, test and export.
-- [docs/2d.md](docs/2d.md), [docs/input.md](docs/input.md) and [docs/assets.md](docs/assets.md): drawing sprites, shapes and text, input actions and rebinding, and loading files with hot reload; [docs/hot-reload.md](docs/hot-reload.md): editing the game's C# while it runs.
-- [docs/tweens.md](docs/tweens.md), [docs/particles.md](docs/particles.md) and [docs/saves.md](docs/saves.md): animating view state and styles, particle effects, and save slots and settings. [docs/device-loss.md](docs/device-loss.md): what a game does when the graphics device is lost (save, then exit or reload).
-- [docs/animation.md](docs/animation.md): 3D character animation (blending, state machines, baked root motion); [docs/navigation.md](docs/navigation.md): grid paths and crowds kept in the world; [docs/physics.md](docs/physics.md): 2D and 3D rigid bodies, characters, vehicles and triggers kept in the world (`dotnet add package RecursiveAI.OneGame.Physics`).
-- [docs/pages.md](docs/pages.md): screens written in HTML and CSS (or a style tree) through OneRender, drawn by the engine.
-- [docs/driving-a-game.md](docs/driving-a-game.md): making a game, scenarios, replays, captures and live control.
-- [docs/ui-guide.md](docs/ui-guide.md): screens, styling and the component kit.
-- [docs/exporting.md](docs/exporting.md): Windows, Linux, macOS, Android, iOS, web and dedicated-server builds.
-- [docs/devices.md](docs/devices.md): checking a build on real phones, tablets, the Steam Deck and gamepads.
-- [docs/api/](docs/api/index.md): the API reference for every package, generated from the built assemblies and their documentation comments: each public type with its members, signatures and docs.
-- `docs/interfaces/`: engine-internal contracts between engine areas, for people working on the engine itself; not the user guide.
-
-## Samples
-
-- `samples/solitaire`: a UI-heavy card game.
-- `samples/bricks`: a real-time brick-breaker with levels in YAML, power-ups and a high-score table.
-- `samples/lanterns`: a networked 3D game on two island servers and a master, with players moving between servers and trades settled through the master.
-
-Each sample has scenarios (`onegame test --json` in its folder) and a README.
-
-## Examples
-
-One feature each, a few dozen lines, copy what you need. Every example has scenarios that CI runs, so none can go stale. See [examples/README.md](examples/README.md).
-
-- `examples/sprite`: a sprite and shapes drawn from a view with `Draw2D`.
-- `examples/input-actions`: one action declaration answering keys, a pad and the test harness.
-- `examples/tween`: a tween started from code and a CSS style transition.
-- `examples/particles`: a spark emitter plus a burst on a hit.
-- `examples/saves`: a save slot and typed settings.
-- `examples/pathing` and `examples/crowd`: grid paths, and a crowd with avoidance, kept in the world.
-- `examples/physics`: a character, crates and a goal zone on 2D physics; `examples/physics/3d` adds a pile, a character and a driven car.
-- `examples/character`: a skinned 3D figure with blended animation and baked root motion.
-- `examples/stage`: a custom render stage with its own overlay and a 3D view drawn into a texture shown in 2D and UI.
-- `examples/networked-counter`: one server and two clients over UDP and WebSocket, with zero drift.
-
-## Build and test the engine
-
-Requires the .NET SDK pinned in `global.json`.
-
-```
-dotnet build OneGame.slnx
-dotnet test --solution OneGame.slnx
-```
-
-Build output goes to `artifacts/` at the repository root; set `ONEGAME_ARTIFACTS` to put it elsewhere. Shaders are compiled during the build by `RecursiveAI.OneShader.Build`, and audio decoding and mixing come from `RecursiveAI.OneAudio`; both restore from nuget.org. Native AOT publishing on Linux needs `clang` and `zlib1g-dev`.
-
-## Layout
-
-- `src/`: the engine, one project per area, the `OneGame.Generators` analyzers and source generators, and the `onegame` command in `OneGame.Cli`.
-- `tests/`: one test project per area, plus `OneGame.AotSmoke`, a native-AOT app that touches every runtime assembly.
-- `samples/`: the sample games.
-- `examples/`: small one-feature examples.
-- `build/`: the MSBuild targets games import.
-- `tools/`: CI and device scripts, and `OneGame.ApiDocs`, which writes `docs/api/`.
-- `docs/`: documentation; `docs/api/` is the generated API reference.
-
-## Build rules
-
-- Only our code ships: projects under `src/` and `samples/` may reference the one* family of libraries and nothing else, and the build fails otherwise (`build/PackageGuard.targets`). Test and tool projects may use any package.
-- Warnings are errors, nullable is on, builds are deterministic, and every shipping project is checked by the AOT and trim analyzers.
+- **Learning it:** [your first game](docs/first-game.md), then
+  [2D](docs/2d.md), [input](docs/input.md), [assets](docs/assets.md),
+  [screens and UI](docs/ui-guide.md), [pages in HTML and CSS](docs/pages.md),
+  [3D animation](docs/animation.md), [physics](docs/physics.md),
+  [navigation](docs/navigation.md), [tweens](docs/tweens.md),
+  [particles](docs/particles.md), [saves](docs/saves.md),
+  [graphics device loss](docs/device-loss.md).
+- **Testing and shipping:** [driving a game](docs/driving-a-game.md)
+  (scenarios, replays, captures, live control),
+  [exporting](docs/exporting.md), [checking on real devices](docs/devices.md).
+- **Code to copy:** [examples](examples/README.md), one feature each in a few
+  dozen lines with scenarios CI runs, and the sample games in
+  [samples/](samples).
+- **API reference:** [docs/api](docs/api/index.md), generated from the
+  built packages.
+- **Upgrading from 1.x:** [migrating to 2.0](docs/migrating-to-2.0.md).
+- **Working on the engine:** [building and layout](docs/building.md).
+- **What changed:** [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-Licensed under either of MIT ([LICENSE-MIT](LICENSE-MIT)) or Apache-2.0 ([LICENSE-APACHE](LICENSE-APACHE)), at your option. Copyright (c) Recursive AI, LLC.
+Licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE)
+at your option.
+
+Copyright (c) Recursive AI, LLC.

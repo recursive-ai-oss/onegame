@@ -11,7 +11,7 @@
     <PackageId>RecursiveAI.OneGame.Cli</PackageId>
     <PublishAot Condition="'$(_IsPacking)' != 'true'">true</PublishAot>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
-    <Description>The onegame command: create, build, run, test, capture and replay games.</Description>
+    <Description>The onegame command for onegame, a C# game engine with no editor: create, run, test, replay and export games (plain C# and text assets) from the command line, for Windows, Linux, macOS, Android, iOS and the web, with client-server sync built in.</Description>
     <!-- No reflection-based JSON: all serialization goes through the source-generated context. -->
     <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
