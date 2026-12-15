@@ -48,7 +48,7 @@
     <PackageId Condition="'$(PackageId)' == ''">$(PackagePrefix).$(MSBuildProjectName)</PackageId>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/recursive-ai-oss/onegame</RepositoryUrl>
-    <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
+    <PackageProjectUrl>https://recursiveai.org/onegame/</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>gamedev;game-engine;nativeaot;trimmable;source-generators;deterministic</PackageTags>
     <!-- Symbols ship as .snupkg files; SourceLink comes with the SDK. The release workflow sets ContinuousIntegrationBuild for
