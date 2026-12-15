@@ -1,5 +1,7 @@
 # onegame
 
+[Website](https://recursiveai.org/onegame/) · [Docs](https://recursiveai.org/onegame/docs/) · [Cookbook](https://recursiveai.org/onegame/cookbook/)
+
 **A C# game engine with no editor: a game is plain C# and text assets that
 you create, run, test, replay and export from the command line, with
 client-server sync built in.** Source generators and analyzers check the
