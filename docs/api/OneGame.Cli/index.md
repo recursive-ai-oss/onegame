@@ -2,7 +2,7 @@
 
 # OneGame.Cli
 
-The onegame command: create, build, run, test, capture and replay games.
+The onegame command for onegame, a C\# game engine with no editor: create, run, test, replay and export games (plain C\# and text assets) from the command line, for Windows, Linux, macOS, Android, iOS and the web, with client-server sync built in.
 
 **Package:** `RecursiveAI.OneGame.Cli`
 
